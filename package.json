@@ -1,0 +1,13 @@
+{
+  "name": "faceit-twitch-overlay",
+  "version": "1.0.0",
+  "description": "Lightweight Twitch OBS overlay for CS2 FACEIT post-match ELO and stats",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

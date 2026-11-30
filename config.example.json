@@ -1,0 +1,13 @@
+{
+  "faceitApiKey": "",
+  "faceitNickname": "",
+  "port": 3000,
+  "pollIntervalSec": 20,
+  "displayDurationSec": 15,
+  "gsiEnabled": true,
+  "theme": "obsidian",
+  "telegramBotToken": "",
+  "telegramBotUsername": "",
+  "telegramAdminId": "",
+  "publicBaseUrl": ""
+}

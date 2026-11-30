@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Тест-панель — FACEIT Overlay</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: 'Segoe UI', Inter, system-ui, sans-serif;
+      background: #0d1017;
+      color: #e6edf3;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      background: #161b26;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 10;
+    }
+    .toolbar h1 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-right: auto;
+      color: #ff6309;
+    }
+    .control-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    select, input, button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #232a3b;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease;
+    }
+    input {
+      background: #10141d;
+      font-weight: 500;
+      width: 165px;
+    }
+    button, select { cursor: pointer; }
+    button:hover, select:hover { background: #2f384f; }
+    button.win { background: rgba(45, 183, 87, 0.2); border-color: rgba(45, 183, 87, 0.5); }
+    button.loss { background: rgba(224, 49, 49, 0.2); border-color: rgba(224, 49, 49, 0.5); }
+    .status {
+      font-size: 12px;
+      color: #9aa4b2;
+      padding: 0 8px;
+    }
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 560px;
+      background:
+        linear-gradient(135deg, #1b2232 25%, #141925 25%, #141925 50%, #1b2232 50%, #1b2232 75%, #141925 75%),
+        #141925;
+      background-size: 40px 40px;
+      overflow: hidden;
+    }
+    iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <h1>FACEIT Overlay • Тест</h1>
+
+    <div class="control-group">
+      <input id="player-nick" type="text" placeholder="Ник на FACEIT..." />
+      <button onclick="setPlayer()">Отслеживать</button>
+      <button onclick="testRealLastMatch()">Последний матч (API)</button>
+    </div>
+
+    <div class="control-group">
+      <label for="theme-select" style="font-size:13px;color:#9aa4b2;">Тема:</label>
+      <select id="theme-select" onchange="changeTheme()">
+        <option value="obsidian">Obsidian (Тёмный)</option>
+        <option value="monochrome">Monochrome (Белый/Серый)</option>
+        <option value="steel">Steel (Холодный)</option>
+      </select>
+    </div>
+
+    <div class="control-group">
+      <label for="level-select" style="font-size:13px;color:#9aa4b2;">Уровень:</label>
+      <select id="level-select">
+        <option value="1">1 LVL (100–500)</option>
+        <option value="2">2 LVL (501–750)</option>
+        <option value="3">3 LVL (751–900)</option>
+        <option value="4">4 LVL (901–1050)</option>
+        <option value="5">5 LVL (1051–1200)</option>
+        <option value="6">6 LVL (1201–1350)</option>
+        <option value="7">7 LVL (1351–1530)</option>
+        <option value="8">8 LVL (1531–1750)</option>
+        <option value="9" selected>9 LVL (1751–2000)</option>
+        <option value="10">10 LVL (2001+)</option>
+      </select>
+    </div>
+
+    <button class="win" onclick="testLevelUp()">Ап уровня (+26 ELO)</button>
+    <button class="loss" onclick="testLevelDown()">Слив уровня (-26 ELO)</button>
+    <button class="win" onclick="testSameLevel(true)">WIN (без апа)</button>
+    <button class="loss" onclick="testSameLevel(false)">LOSS (без слива)</button>
+    <button onclick="testRoster()">Составы матча</button>
+    <button onclick="hideNow()">Скрыть</button>
+    <span id="status" class="status">Загрузка...</span>
+  </div>
+
+  <div class="toolbar" style="padding-top:8px;padding-bottom:8px;background:#111520;">
+    <label style="font-size:12px;color:#9aa4b2;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+      <input id="pv-postmatch" type="checkbox" checked onchange="pushPreviewWidgets()" style="width:auto;" /> Послематчевый
+    </label>
+    <label style="font-size:12px;color:#9aa4b2;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+      <input id="pv-live" type="checkbox" onchange="pushPreviewWidgets()" style="width:auto;" /> Постоянный виджет
+    </label>
+    <label style="font-size:12px;color:#9aa4b2;display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+      <input id="pv-roster" type="checkbox" checked onchange="pushPreviewWidgets()" style="width:auto;" /> Составы в начале
+    </label>
+    <select id="pv-style" onchange="pushPreviewWidgets()">
+      <option value="dark_card">Static Dark Card</option>
+      <option value="mini">Static Mini</option>
+      <option value="compact_bar">Compact Bar</option>
+      <option value="sync_pro">Pro Sync Card</option>
+    </select>
+    <select id="pv-pos" onchange="pushPreviewWidgets()">
+      <option value="top-left">Верх-лево</option>
+      <option value="top-right">Верх-право</option>
+      <option value="bottom-left">Низ-лево</option>
+      <option value="bottom-right">Низ-право</option>
+    </select>
+  </div>
+
+  <div class="stage">
+    <iframe id="overlay-frame" src="/?theme=obsidian" title="Overlay Preview"></iframe>
+  </div>
+
+  <script>
+    const LEVEL_RANGES = {
+      1: [100, 500],
+      2: [501, 750],
+      3: [751, 900],
+      4: [901, 1050],
+      5: [1051, 1200],
+      6: [1201, 1350],
+      7: [1351, 1530],
+      8: [1531, 1750],
+      9: [1751, 2000],
+      10: [2001, 2400],
+    };
+
+    function selectedLevel() {
+      return Number(document.getElementById('level-select').value);
+    }
+
+    async function sendPayload(payload) {
+      await fetch('/api/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    }
+
+    function testLevelUp() {
+      const lvl = selectedLevel();
+      if (lvl >= 10) {
+        // Already 10 -> test 9 -> 10
+        sendPayload({
+          oldElo: 1986,
+          newElo: 2012,
+          eloDelta: 26,
+          map: 'de_mirage',
+          score: '13 : 9',
+          win: true,
+          kills: 27,
+          deaths: 13,
+          assists: 5,
+          kd: '2.08',
+          hsPercent: 59,
+          adr: 108.6,
+        });
+        return;
+      }
+      const [, maxElo] = LEVEL_RANGES[lvl];
+      const oldElo = maxElo - 12;
+      const newElo = maxElo + 14;
+      sendPayload({
+        oldElo,
+        newElo,
+        eloDelta: 26,
+        map: 'de_ancient',
+        score: '13 : 10',
+        win: true,
+        kills: 24,
+        deaths: 15,
+        assists: 6,
+        kd: '1.60',
+        hsPercent: 52,
+        adr: 95.4,
+      });
+    }
+
+    function testLevelDown() {
+      const lvl = selectedLevel();
+      if (lvl <= 1) {
+        // Already 1 -> test 2 -> 1
+        sendPayload({
+          oldElo: 512,
+          newElo: 486,
+          eloDelta: -26,
+          map: 'de_nuke',
+          score: '9 : 13',
+          win: false,
+          kills: 15,
+          deaths: 20,
+          assists: 3,
+          kd: '0.75',
+          hsPercent: 38,
+          adr: 68.2,
+        });
+        return;
+      }
+      const [minElo] = LEVEL_RANGES[lvl];
+      const oldElo = minElo + 11;
+      const newElo = minElo - 15;
+      sendPayload({
+        oldElo,
+        newElo,
+        eloDelta: -26,
+        map: 'de_nuke',
+        score: '10 : 13',
+        win: false,
+        kills: 17,
+        deaths: 19,
+        assists: 4,
+        kd: '0.89',
+        hsPercent: 41,
+        adr: 74.3,
+      });
+    }
+
+    function testSameLevel(win) {
+      const lvl = selectedLevel();
+      const [minElo, maxElo] = LEVEL_RANGES[lvl];
+      const mid = Math.round((minElo + maxElo) / 2);
+      const delta = win ? 25 : -25;
+      sendPayload({
+        oldElo: mid,
+        newElo: mid + delta,
+        eloDelta: delta,
+        map: win ? 'de_inferno' : 'de_anubis',
+        score: win ? '13 : 7' : '8 : 13',
+        win,
+        kills: win ? 22 : 14,
+        deaths: win ? 11 : 18,
+        assists: 5,
+        kd: win ? '2.00' : '0.78',
+        hsPercent: win ? 61 : 40,
+        adr: win ? 97.1 : 69.5,
+      });
+    }
+
+    async function setPlayer() {
+      const nick = document.getElementById('player-nick').value.trim();
+      const statusEl = document.getElementById('status');
+      if (!nick) return;
+      statusEl.textContent = 'Подключаю игрока...';
+      try {
+        const res = await fetch('/api/player', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nickname: nick }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          statusEl.textContent = `Ошибка: ${data.error}`;
+          return;
+        }
+        statusEl.textContent = `Отслеживаю: ${data.nickname} (ELO: ${data.lastElo})`;
+      } catch (err) {
+        statusEl.textContent = 'Ошибка соединения с сервером';
+      }
+    }
+
+    async function testRealLastMatch() {
+      const statusEl = document.getElementById('status');
+      statusEl.textContent = 'Загружаю последний матч с FACEIT...';
+      try {
+        const res = await fetch('/api/check-latest', { method: 'POST' });
+        const data = await res.json();
+        if (!data.ok) {
+          statusEl.textContent = `Ошибка: ${data.error}`;
+          return;
+        }
+        refreshStatus();
+      } catch {
+        statusEl.textContent = 'Ошибка соединения с сервером';
+      }
+    }
+
+    function changeTheme() {
+      const theme = document.getElementById('theme-select').value;
+      document.getElementById('overlay-frame').src = `/?theme=${encodeURIComponent(theme)}`;
+    }
+
+    async function testRoster() {
+      await fetch('/api/test-roster', { method: 'POST' });
+    }
+
+    async function pushPreviewWidgets() {
+      await fetch('/api/widgets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          postMatch: document.getElementById('pv-postmatch').checked,
+          liveWidget: document.getElementById('pv-live').checked,
+          matchRoster: document.getElementById('pv-roster').checked,
+          liveStyle: document.getElementById('pv-style').value,
+          livePosition: document.getElementById('pv-pos').value,
+        }),
+      });
+    }
+
+    async function hideNow() {
+      await fetch('/api/hide', { method: 'POST' });
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        const el = document.getElementById('status');
+        el.textContent = data.configured
+          ? `Игрок: ${data.nickname} | ELO: ${data.lastElo ?? '—'} | OBS подключено: ${data.clients}`
+          : `Режим теста (заполни config.json) | OBS подключено: ${data.clients}`;
+      } catch {
+        // ignore
+      }
+    }
+
+    refreshStatus();
+    setInterval(refreshStatus, 5000);
+  </script>
+</body>
+</html>

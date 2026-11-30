@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FACEIT Multi-Overlay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- 1. Persistent Corner Live Widget (4 styles from references) -->
+  <div id="live-widget" class="live-widget hidden pos-top-left style-dark_card" aria-hidden="true">
+    <!-- Rendered dynamically by overlay.js depending on selected style -->
+  </div>
+
+  <!-- 2. Match-Start Roster Overlay (Allies vs Enemies) -->
+  <div id="roster-overlay" class="roster-overlay" aria-hidden="true">
+    <div class="roster-card">
+      <div class="roster-header">
+        <span class="roster-tag">НАЧАЛО МАТЧА</span>
+        <span id="roster-map" class="roster-map">Mirage</span>
+      </div>
+      <div class="roster-teams">
+        <div class="roster-col">
+          <div id="roster-ally-title" class="roster-team-title ally">ВАША КОМАНДА</div>
+          <div id="roster-allies" class="roster-list"></div>
+        </div>
+        <div class="roster-col">
+          <div id="roster-enemy-title" class="roster-team-title enemy">ПРОТИВНИКИ</div>
+          <div id="roster-enemies" class="roster-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Post-Match Fullscreen Overlay -->
+  <div id="overlay-root" class="overlay-root" aria-hidden="true">
+    <div class="backdrop"></div>
+
+    <div class="card">
+      <div class="header-hero">
+        <div id="result-text" class="result-title win">WIN</div>
+        <div class="match-meta">
+          <span id="map-name" class="map-name">Mirage</span>
+          <span class="meta-sep">•</span>
+          <span id="match-score" class="match-score">13 : 9</span>
+        </div>
+      </div>
+
+      <div class="elo-section">
+        <div class="elo-ring-wrap">
+          <svg class="elo-svg" viewBox="0 0 120 120">
+            <circle class="elo-bg-disc" cx="60" cy="60" r="58" />
+            <g class="elo-arcs">
+              <circle class="elo-track" cx="60" cy="60" r="41" />
+              <circle id="elo-progress" class="elo-progress" cx="60" cy="60" r="41" />
+            </g>
+          </svg>
+
+          <div class="elo-center">
+            <div id="level-number" class="level-number">10</div>
+          </div>
+        </div>
+
+        <div class="elo-readout">
+          <span id="elo-value" class="elo-value">2012</span>
+          <span class="elo-unit">ELO</span>
+        </div>
+
+        <div id="elo-delta" class="elo-delta positive">+26 ELO</div>
+        <div id="level-up-banner" class="level-up-banner"></div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <span class="stat-label">K / D / A</span>
+          <span id="stat-kda" class="stat-value">24 / 14 / 6</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">K/D</span>
+          <span id="stat-kd" class="stat-value">1.71</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">HS %</span>
+          <span id="stat-hs" class="stat-value">54%</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">ADR</span>
+          <span id="stat-adr" class="stat-value">98.4</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/faceit-levels.js"></script>
+  <script src="/overlay.js"></script>
+</body>
+</html>

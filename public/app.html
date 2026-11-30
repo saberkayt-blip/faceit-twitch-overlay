@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FACEIT Overlay — Личный кабинет</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: #0c0e13;
+      color: #eef1f6;
+      font-family: 'Chakra Petch', 'Segoe UI', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 780px;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .brand {
+      font-family: 'Barlow Condensed', sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #f3f4f6;
+    }
+    .brand span { color: #ff5500; }
+    .card {
+      background: #13161e;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      margin-bottom: 14px;
+      color: #f3f4f6;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 680px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .field label {
+      font-size: 12px;
+      color: #8d95a3;
+      font-weight: 600;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0b0d12;
+      color: #f3f4f6;
+      font-family: inherit;
+      font-size: 14px;
+    }
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1f2430;
+      color: #f3f4f6;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+    button:hover, .btn:hover { background: #2a3140; }
+    .btn-primary { background: #ff5500; border-color: #ff5500; color: #fff; }
+    .btn-primary:hover { background: #e04b00; }
+    .btn-success { background: #2c6e49; border-color: #3c8c5e; color: #fff; }
+    .btn-success:hover { background: #358257; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tabs button.active {
+      background: #ff5500;
+      border-color: #ff5500;
+      color: #fff;
+    }
+    .msg {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #9aa4b2;
+      min-height: 18px;
+    }
+    .msg.err { color: #d66868; }
+    .msg.ok { color: #6ab083; }
+    .qr-box {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .qr-img {
+      width: 150px;
+      height: 150px;
+      border-radius: 10px;
+      background: #fff;
+      padding: 6px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pill.active { background: rgba(106, 176, 131, 0.16); color: #6ab083; border: 1px solid rgba(106, 176, 131, 0.35); }
+    .pill.pending { background: rgba(234, 179, 8, 0.14); color: #eab308; border: 1px solid rgba(234, 179, 8, 0.35); }
+    .pill.revoked { background: rgba(194, 89, 89, 0.16); color: #c25959; border: 1px solid rgba(194, 89, 89, 0.35); }
+    .hidden { display: none !important; }
+    .row-inline { display: flex; gap: 10px; align-items: center; }
+    .row-inline input { flex: 1; }
+    .toggle-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0b0d12;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .toggle-row span { font-size: 13px; font-weight: 600; }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #262b36;
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #e5e7eb;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider { background: #2c6e49; }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">FACEIT <span>OVERLAY</span></div>
+      <button id="logout-btn" class="hidden" onclick="logout()">Выйти</button>
+    </div>
+
+    <!-- Auth Panel -->
+    <div id="auth-panel" class="card">
+      <div class="tabs">
+        <button id="tab-login" class="active" onclick="switchAuthTab('login')">Вход</button>
+        <button id="tab-register" onclick="switchAuthTab('register')">Регистрация</button>
+      </div>
+
+      <div class="field">
+        <label>Логин</label>
+        <input id="auth-username" type="text" placeholder="Минимум 3 символа" />
+      </div>
+      <div class="field">
+        <label>Пароль</label>
+        <input id="auth-password" type="password" placeholder="Минимум 4 символа" />
+      </div>
+      <div id="register-extra" class="field hidden">
+        <label>Никнейм на FACEIT</label>
+        <input id="auth-faceit" type="text" placeholder="Точный ник на FACEIT" />
+      </div>
+
+      <button class="btn-primary" onclick="submitAuth()">Продолжить</button>
+      <div id="auth-msg" class="msg"></div>
+    </div>
+
+    <!-- Dashboard Panel -->
+    <div id="dash-panel" class="hidden">
+      <div class="grid-2">
+        <!-- Telegram Link -->
+        <div class="card">
+          <h2>1. Привязка Telegram</h2>
+          <div id="tg-unlinked">
+            <p style="font-size:13px;color:#8d95a3;margin-bottom:12px;">
+              Отсканируй QR-код или перейди по ссылке и подтверди привязку в боте один раз:
+            </p>
+            <div class="qr-box">
+              <img id="tg-qr" class="qr-img" alt="QR Code" />
+              <div style="flex:1;min-width:160px;">
+                <a id="tg-link" class="btn btn-primary" target="_blank" rel="noopener">Открыть бота в Telegram</a>
+                <p id="tg-hint" style="font-size:12px;color:#8d95a3;margin-top:10px;"></p>
+              </div>
+            </div>
+          </div>
+          <div id="tg-linked" class="hidden">
+            <span class="pill active">Telegram привязан</span>
+            <p id="tg-user-label" style="margin-top:10px;font-size:14px;color:#cbd5e1;"></p>
+          </div>
+        </div>
+
+        <!-- Subscription -->
+        <div class="card">
+          <h2>2. Доступ и подписка</h2>
+          <div style="margin-bottom:12px;">
+            <span id="sub-pill" class="pill pending">Ожидает выдачи</span>
+            <span id="sub-expiry" style="font-size:13px;color:#8d95a3;margin-left:8px;"></span>
+          </div>
+          <div class="field">
+            <label>Активация по CODE</label>
+            <div class="row-inline">
+              <input id="redeem-code" type="text" placeholder="FC-XXXX-XXXX-XXXX" />
+              <button class="btn-success" onclick="redeemCode()">Активировать</button>
+            </div>
+          </div>
+          <div id="sub-msg" class="msg"></div>
+        </div>
+      </div>
+
+      <!-- Overlay Settings -->
+      <div class="card">
+        <h2>3. Настройки и ссылка для OBS</h2>
+        <div class="grid-2">
+          <div class="field">
+            <label>Никнейм на FACEIT</label>
+            <input id="set-faceit" type="text" />
+          </div>
+          <div class="field">
+            <label>Тема оверлея</label>
+            <select id="set-theme">
+              <option value="obsidian">Obsidian (Тёмный)</option>
+              <option value="monochrome">Monochrome (Строгий)</option>
+              <option value="steel">Steel (Холодный)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row-inline" style="margin-bottom:14px;">
+          <button class="btn-primary" onclick="saveSettings()">Сохранить настройки</button>
+          <button onclick="sendUserTest()">Тест конца матча</button>
+          <button onclick="sendUserRosterTest()">Тест составов (начало)</button>
+        </div>
+
+        <h2 style="margin-top:16px;">4. Виджеты в реальном времени (для одной ссылки OBS)</h2>
+        <div class="toggle-list">
+          <div class="toggle-row">
+            <span>Послематчевый оверлей (WIN/LOSS + круг + статы)</span>
+            <label class="switch"><input id="w-postmatch" type="checkbox" onchange="pushWidgets()" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>Постоянный мини-виджет ELO в углу экрана</span>
+            <label class="switch"><input id="w-live" type="checkbox" onchange="pushWidgets()" /><span class="slider"></span></label>
+          </div>
+          <div class="toggle-row">
+            <span>Составы команд в начале матча (ники + уровни)</span>
+            <label class="switch"><input id="w-roster" type="checkbox" onchange="pushWidgets()" /><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="field">
+            <label>Дизайн постоянного виджета</label>
+            <select id="w-style" onchange="pushWidgets()">
+              <option value="dark_card">Static Dark Card (ник + ELO + W/L)</option>
+              <option value="mini">Static Mini (только круг + ELO)</option>
+              <option value="compact_bar">Compact Bar (тонкая плашка)</option>
+              <option value="sync_pro">Pro Sync Card (последние 5 + статы)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Угол экрана</label>
+            <select id="w-pos" onchange="pushWidgets()">
+              <option value="top-left">Верхний левый</option>
+              <option value="top-right">Верхний правый</option>
+              <option value="bottom-left">Нижний левый</option>
+              <option value="bottom-right">Нижний правый</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Твоя персональная ссылка для OBS Browser Source (1920×1080)</label>
+          <div class="row-inline">
+            <input id="obs-url" type="text" readonly />
+            <button onclick="copyObsUrl()">Копировать</button>
+          </div>
+        </div>
+        <div id="set-msg" class="msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let authMode = 'login';
+    let stateData = null;
+
+    function switchAuthTab(mode) {
+      authMode = mode;
+      document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+      document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+      document.getElementById('register-extra').classList.toggle('hidden', mode === 'login');
+      document.getElementById('auth-msg').textContent = '';
+    }
+
+    async function submitAuth() {
+      const username = document.getElementById('auth-username').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const faceitNickname = document.getElementById('auth-faceit').value.trim();
+      const msg = document.getElementById('auth-msg');
+      msg.className = 'msg';
+      msg.textContent = 'Подождите...';
+
+      const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, faceitNickname }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        msg.className = 'msg err';
+        msg.textContent = data.error || 'Ошибка';
+        return;
+      }
+      await loadMe();
+    }
+
+    async function logout() {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      await loadMe();
+    }
+
+    async function redeemCode() {
+      const code = document.getElementById('redeem-code').value.trim();
+      const msg = document.getElementById('sub-msg');
+      const res = await fetch('/api/me/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        msg.className = 'msg err';
+        msg.textContent = data.error;
+        return;
+      }
+      msg.className = 'msg ok';
+      msg.textContent = 'Подписка активирована!';
+      document.getElementById('redeem-code').value = '';
+      await loadMe();
+    }
+
+    async function saveSettings() {
+      const faceitNickname = document.getElementById('set-faceit').value.trim();
+      const theme = document.getElementById('set-theme').value;
+      const msg = document.getElementById('set-msg');
+      const res = await fetch('/api/me/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ faceitNickname, theme }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        msg.className = 'msg err';
+        msg.textContent = data.error;
+        return;
+      }
+      msg.className = 'msg ok';
+      msg.textContent = 'Настройки сохранены';
+      await loadMe();
+    }
+
+    async function sendUserTest() {
+      const msg = document.getElementById('set-msg');
+      const res = await fetch('/api/me/test', { method: 'POST' });
+      const data = await res.json();
+      msg.className = data.ok ? 'msg ok' : 'msg err';
+      msg.textContent = data.ok ? 'Тест отправлен на твой OBS-оверлей!' : data.error;
+    }
+
+    async function sendUserRosterTest() {
+      const msg = document.getElementById('set-msg');
+      const res = await fetch('/api/me/test-roster', { method: 'POST' });
+      const data = await res.json();
+      msg.className = data.ok ? 'msg ok' : 'msg err';
+      msg.textContent = data.ok ? 'Составы матча отправлены на твой OBS!' : data.error;
+    }
+
+    async function pushWidgets() {
+      const widgets = {
+        postMatch: document.getElementById('w-postmatch').checked,
+        liveWidget: document.getElementById('w-live').checked,
+        matchRoster: document.getElementById('w-roster').checked,
+        liveStyle: document.getElementById('w-style').value,
+        livePosition: document.getElementById('w-pos').value,
+      };
+      await fetch('/api/me/widgets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(widgets),
+      });
+    }
+
+    function copyObsUrl() {
+      const input = document.getElementById('obs-url');
+      input.select();
+      navigator.clipboard?.writeText(input.value);
+      const msg = document.getElementById('set-msg');
+      msg.className = 'msg ok';
+      msg.textContent = 'Ссылка скопирована в буфер обмена';
+    }
+
+    function render(data) {
+      stateData = data;
+      const loggedIn = Boolean(data.user);
+      document.getElementById('auth-panel').classList.toggle('hidden', loggedIn);
+      document.getElementById('dash-panel').classList.toggle('hidden', !loggedIn);
+      document.getElementById('logout-btn').classList.toggle('hidden', !loggedIn);
+
+      if (!loggedIn) return;
+      const u = data.user;
+
+      // Telegram
+      document.getElementById('tg-unlinked').classList.toggle('hidden', u.telegramVerified);
+      document.getElementById('tg-linked').classList.toggle('hidden', !u.telegramVerified);
+      if (u.telegramVerified) {
+        document.getElementById('tg-user-label').textContent = `Аккаунт: @${u.telegramUsername || 'подтверждён'}`;
+      } else if (data.botUsername && u.linkToken) {
+        const tgUrl = `https://t.me/${data.botUsername}?start=${encodeURIComponent(u.linkToken)}`;
+        document.getElementById('tg-link').href = tgUrl;
+        document.getElementById('tg-qr').src =
+          `https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=${encodeURIComponent(tgUrl)}`;
+        document.getElementById('tg-hint').textContent = '';
+      } else {
+        document.getElementById('tg-link').removeAttribute('href');
+        document.getElementById('tg-hint').textContent = 'Укажи telegramBotUsername и telegramBotToken в config.json';
+      }
+
+      // Subscription
+      const pill = document.getElementById('sub-pill');
+      const expiryEl = document.getElementById('sub-expiry');
+      if (u.subscription.active) {
+        pill.className = 'pill active';
+        pill.textContent = 'Активна';
+        expiryEl.textContent = u.subscription.expiresAt
+          ? `до ${new Date(u.subscription.expiresAt).toLocaleDateString('ru-RU')}`
+          : 'Навсегда';
+      } else if (u.subscription.status === 'revoked') {
+        pill.className = 'pill revoked';
+        pill.textContent = 'Отключена';
+        expiryEl.textContent = '';
+      } else {
+        pill.className = 'pill pending';
+        pill.textContent = 'Ожидает доступа';
+        expiryEl.textContent = '';
+      }
+
+      // Settings & OBS URL
+      document.getElementById('set-faceit').value = u.faceitNickname || '';
+      document.getElementById('set-theme').value = u.theme || 'obsidian';
+      document.getElementById('obs-url').value =
+        `${data.baseUrl}/?key=${u.overlayKey}&theme=${u.theme || 'obsidian'}`;
+
+      if (u.widgets) {
+        document.getElementById('w-postmatch').checked = Boolean(u.widgets.postMatch);
+        document.getElementById('w-live').checked = Boolean(u.widgets.liveWidget);
+        document.getElementById('w-roster').checked = Boolean(u.widgets.matchRoster);
+        document.getElementById('w-style').value = u.widgets.liveStyle || 'dark_card';
+        document.getElementById('w-pos').value = u.widgets.livePosition || 'top-left';
+      }
+    }
+
+    async function loadMe() {
+      const res = await fetch('/api/me');
+      const data = await res.json();
+      render(data);
+    }
+
+    loadMe();
+    setInterval(() => {
+      if (stateData?.user && !stateData.user.telegramVerified) {
+        loadMe();
+      }
+    }, 4000);
+  </script>
+</body>
+</html>

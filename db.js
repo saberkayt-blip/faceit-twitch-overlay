@@ -1,0 +1,281 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_PATH = path.join(DATA_DIR, 'db.json');
+
+function ensureDir() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+}
+
+function loadDb() {
+  ensureDir();
+  try {
+    if (fs.existsSync(DB_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(DB_PATH, 'utf8'));
+      return {
+        users: Array.isArray(parsed.users) ? parsed.users : [],
+        codes: Array.isArray(parsed.codes) ? parsed.codes : [],
+        sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {},
+      };
+    }
+  } catch (err) {
+    console.error('[DB] Failed to load db.json:', err.message);
+  }
+  return { users: [], codes: [], sessions: {} };
+}
+
+const db = loadDb();
+
+function saveDb() {
+  ensureDir();
+  const tmp = `${DB_PATH}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2), 'utf8');
+  fs.renameSync(tmp, DB_PATH);
+}
+
+function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
+  const hash = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${hash}`;
+}
+
+function verifyPassword(password, stored) {
+  const [salt, originalHex] = String(stored || '').split(':');
+  if (!salt || !originalHex) return false;
+  const candidate = crypto.scryptSync(String(password), salt, 64);
+  const original = Buffer.from(originalHex, 'hex');
+  if (candidate.length !== original.length) return false;
+  return crypto.timingSafeEqual(candidate, original);
+}
+
+function generateId(prefix = '') {
+  return `${prefix}${crypto.randomBytes(12).toString('hex')}`;
+}
+
+function generateAccessCode() {
+  const part = () => crypto.randomBytes(2).toString('hex').toUpperCase();
+  return `FC-${part()}-${part()}-${part()}`;
+}
+
+function createUser({ username, password, faceitNickname }) {
+  const cleanUser = String(username || '').trim().toLowerCase();
+  if (!cleanUser || cleanUser.length < 3) {
+    throw new Error('Логин должен быть минимум 3 символа');
+  }
+  if (!password || String(password).length < 4) {
+    throw new Error('Пароль должен быть минимум 4 символа');
+  }
+  if (db.users.some((u) => u.username === cleanUser)) {
+    throw new Error('Такой логин уже занят');
+  }
+
+  const user = {
+    id: generateId('usr_'),
+    username: cleanUser,
+    passwordHash: hashPassword(password),
+    faceitNickname: String(faceitNickname || '').trim(),
+    theme: 'obsidian',
+    widgets: {
+      postMatch: true,
+      liveWidget: false,
+      liveStyle: 'dark_card',
+      livePosition: 'top-left',
+      matchRoster: true,
+    },
+    overlayKey: generateId('ov_'),
+    linkToken: generateId('tg_'),
+    telegramId: null,
+    telegramUsername: null,
+    telegramVerified: false,
+    pendingLinkTelegramId: null,
+    subscription: {
+      status: 'pending', // 'pending' | 'active' | 'revoked'
+      plan: null, // '7d' | '30d' | 'lifetime'
+      expiresAt: null,
+    },
+    faceitState: {
+      playerId: null,
+      lastMatchId: null,
+      lastElo: null,
+    },
+    createdAt: Date.now(),
+  };
+
+  db.users.push(user);
+  saveDb();
+  return user;
+}
+
+function authenticateUser(username, password) {
+  const cleanUser = String(username || '').trim().toLowerCase();
+  const user = db.users.find((u) => u.username === cleanUser);
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    return null;
+  }
+  return user;
+}
+
+function createSession(userId) {
+  const token = generateId('sess_');
+  db.sessions[token] = { userId, createdAt: Date.now() };
+  saveDb();
+  return token;
+}
+
+function getUserBySession(token) {
+  if (!token) return null;
+  const sess = db.sessions[token];
+  if (!sess) return null;
+  return db.users.find((u) => u.id === sess.userId) || null;
+}
+
+function deleteSession(token) {
+  if (token && db.sessions[token]) {
+    delete db.sessions[token];
+    saveDb();
+  }
+}
+
+function getUserById(id) {
+  return db.users.find((u) => u.id === id) || null;
+}
+
+function getUserByOverlayKey(key) {
+  return db.users.find((u) => u.overlayKey === key) || null;
+}
+
+function getUserByLinkToken(token) {
+  return db.users.find((u) => u.linkToken === token) || null;
+}
+
+function getUserByTelegramId(telegramId) {
+  if (!telegramId) return null;
+  return db.users.find((u) => String(u.telegramId) === String(telegramId)) || null;
+}
+
+function isSubscriptionActive(user) {
+  if (!user || !user.subscription) return false;
+  if (user.subscription.status !== 'active') return false;
+  if (user.subscription.expiresAt && Date.now() > user.subscription.expiresAt) {
+    user.subscription.status = 'revoked';
+    saveDb();
+    return false;
+  }
+  return true;
+}
+
+function grantSubscription(user, durationDays, planLabel) {
+  const now = Date.now();
+  const base =
+    user.subscription.status === 'active' &&
+    user.subscription.expiresAt &&
+    user.subscription.expiresAt > now
+      ? user.subscription.expiresAt
+      : now;
+
+  user.subscription = {
+    status: 'active',
+    plan: planLabel || (durationDays ? `${durationDays}d` : 'lifetime'),
+    expiresAt: durationDays ? base + durationDays * 86400 * 1000 : null,
+  };
+  saveDb();
+  return user.subscription;
+}
+
+function revokeSubscription(user) {
+  user.subscription = {
+    status: 'revoked',
+    plan: null,
+    expiresAt: null,
+  };
+  saveDb();
+}
+
+function createCode(durationDays, createdBy = 'admin') {
+  const codeObj = {
+    code: generateAccessCode(),
+    durationDays: durationDays ? Number(durationDays) : null, // null = lifetime
+    createdAt: Date.now(),
+    createdBy,
+    usedBy: null,
+    usedAt: null,
+  };
+  db.codes.push(codeObj);
+  saveDb();
+  return codeObj;
+}
+
+function redeemCode(user, rawCode) {
+  const clean = String(rawCode || '').trim().toUpperCase();
+  const entry = db.codes.find((c) => c.code === clean && !c.usedBy);
+  if (!entry) {
+    throw new Error('Код не найден или уже использован');
+  }
+  entry.usedBy = user.id;
+  entry.usedAt = Date.now();
+  const label = entry.durationDays ? `${entry.durationDays}d` : 'lifetime';
+  grantSubscription(user, entry.durationDays, label);
+  saveDb();
+  return entry;
+}
+
+function deleteCode(codeStr) {
+  const idx = db.codes.findIndex((c) => c.code === codeStr);
+  if (idx !== -1) {
+    db.codes.splice(idx, 1);
+    saveDb();
+    return true;
+  }
+  return false;
+}
+
+function sanitizeUser(user) {
+  const active = isSubscriptionActive(user);
+  return {
+    id: user.id,
+    username: user.username,
+    faceitNickname: user.faceitNickname,
+    theme: user.theme || 'obsidian',
+    widgets: {
+      postMatch: true,
+      liveWidget: false,
+      liveStyle: 'dark_card',
+      livePosition: 'top-left',
+      matchRoster: true,
+      ...(user.widgets || {}),
+    },
+    overlayKey: user.overlayKey,
+    linkToken: user.linkToken,
+    telegramVerified: Boolean(user.telegramVerified),
+    telegramUsername: user.telegramUsername,
+    subscription: {
+      ...user.subscription,
+      active,
+    },
+    lastElo: user.faceitState?.lastElo ?? null,
+  };
+}
+
+module.exports = {
+  db,
+  saveDb,
+  createUser,
+  authenticateUser,
+  createSession,
+  getUserBySession,
+  deleteSession,
+  getUserById,
+  getUserByOverlayKey,
+  getUserByLinkToken,
+  getUserByTelegramId,
+  isSubscriptionActive,
+  grantSubscription,
+  revokeSubscription,
+  createCode,
+  redeemCode,
+  deleteCode,
+  sanitizeUser,
+};
