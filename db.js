@@ -194,6 +194,12 @@ function revokeSubscription(user) {
   saveDb();
 }
 
+function resetOverlayKey(user) {
+  user.overlayKey = generateId('ov_');
+  saveDb();
+  return user.overlayKey;
+}
+
 function createCode(durationDays, createdBy = 'admin') {
   const codeObj = {
     code: generateAccessCode(),
@@ -274,6 +280,7 @@ module.exports = {
   isSubscriptionActive,
   grantSubscription,
   revokeSubscription,
+  resetOverlayKey,
   createCode,
   redeemCode,
   deleteCode,

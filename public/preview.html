@@ -150,7 +150,7 @@
   </div>
 
   <div class="stage">
-    <iframe id="overlay-frame" src="/?theme=obsidian" title="Overlay Preview"></iframe>
+    <iframe id="overlay-frame" src="/overlay?theme=obsidian" title="Overlay Preview"></iframe>
   </div>
 
   <script>
@@ -318,7 +318,7 @@
 
     function changeTheme() {
       const theme = document.getElementById('theme-select').value;
-      document.getElementById('overlay-frame').src = `/?theme=${encodeURIComponent(theme)}`;
+      document.getElementById('overlay-frame').src = `/overlay?theme=${encodeURIComponent(theme)}`;
     }
 
     async function testRoster() {

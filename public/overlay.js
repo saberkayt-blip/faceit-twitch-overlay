@@ -315,6 +315,22 @@
     hideTimer = setTimeout(hideOverlay, displaySec * 1000);
   }
 
+  function applyWidgetOverride(cfg) {
+    const params = new URLSearchParams(window.location.search);
+    const w = params.get('widget');
+    if (!w) return cfg;
+    if (w === 'postmatch') {
+      return { ...cfg, postMatch: true, liveWidget: false, matchRoster: false };
+    }
+    if (w === 'roster') {
+      return { ...cfg, postMatch: false, liveWidget: false, matchRoster: true };
+    }
+    if (['mini', 'dark_card', 'compact_bar', 'sync_pro'].includes(w)) {
+      return { ...cfg, postMatch: false, liveWidget: true, liveStyle: w, matchRoster: false };
+    }
+    return cfg;
+  }
+
   function connectSSE() {
     const params = new URLSearchParams(window.location.search);
     const key = params.get('key');
@@ -323,7 +339,7 @@
 
     source.addEventListener('widgets_config', (event) => {
       try {
-        widgetsConfig = { ...widgetsConfig, ...JSON.parse(event.data) };
+        widgetsConfig = applyWidgetOverride({ ...widgetsConfig, ...JSON.parse(event.data) });
         renderLiveWidget();
       } catch {}
     });

@@ -214,9 +214,9 @@ function startTelegramBot({ getConfig, getBaseUrl, onUserUpdated }) {
     const tgId = msg.from.id;
     const tgUsername = msg.from.username || msg.from.first_name || String(tgId);
 
-    // 1. Deep link: /start link_<TOKEN>
-    if (arg && arg.startsWith('link_')) {
-      const linkToken = arg.slice('link_'.length).trim();
+    // 1. Deep link: /start link_<TOKEN> or /start tg_<TOKEN>
+    if (arg && (arg.startsWith('link_') || arg.startsWith('tg_'))) {
+      const linkToken = arg.startsWith('link_') ? arg.slice('link_'.length).trim() : arg.trim();
       const targetUser = db.getUserByLinkToken(linkToken);
       if (!targetUser) {
         await tgCall('sendMessage', {
@@ -278,7 +278,7 @@ function startTelegramBot({ getConfig, getBaseUrl, onUserUpdated }) {
       text:
         `<b>⚡ FACEIT Twitch Overlay Bot</b>\n\n` +
         `Чтобы подключить оверлей:\n` +
-        `1. Создай аккаунт на сайте: <code>${escapeHtml(baseUrl)}/app.html</code>\n` +
+        `1. Создай аккаунт на сайте: <code>${escapeHtml(baseUrl)}/</code>\n` +
         `2. Нажми «Подключить Telegram» или отсканируй QR-код.\n` +
         `3. Подтверди привязку один раз.`,
       reply_markup: kb.length ? { inline_keyboard: kb } : undefined,

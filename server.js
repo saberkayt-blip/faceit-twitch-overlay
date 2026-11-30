@@ -467,8 +467,13 @@ function readJsonBody(req, maxBytes = 65536) {
   });
 }
 
-function serveStatic(req, res, urlPath) {
-  const cleanPath = urlPath === '/' ? '/index.html' : urlPath;
+function serveStatic(req, res, reqUrl) {
+  let cleanPath = reqUrl.pathname;
+  if (cleanPath === '/') {
+    cleanPath = reqUrl.searchParams.has('key') ? '/index.html' : '/app.html';
+  } else if (cleanPath === '/overlay' || cleanPath === '/overlay.html') {
+    cleanPath = '/index.html';
+  }
   const resolved = path.resolve(PUBLIC_DIR, `.${cleanPath}`);
   if (!resolved.startsWith(PUBLIC_DIR)) {
     res.writeHead(403);
@@ -893,6 +898,27 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'POST' && reqUrl.pathname === '/api/me/reset-key') {
+    const cookies = parseCookies(req);
+    const user = db.getUserBySession(cookies.fc_session);
+    if (!user) {
+      sendJson(res, 401, { ok: false, error: 'Требуется вход' });
+      return;
+    }
+    const oldKey = user.overlayKey;
+    db.resetOverlayKey(user);
+    for (const client of sseClients) {
+      if (client.key === oldKey) {
+        try {
+          client.res.end();
+        } catch {}
+        sseClients.delete(client);
+      }
+    }
+    sendJson(res, 200, { ok: true, user: db.sanitizeUser(user) });
+    return;
+  }
+
   if (req.method === 'GET' && reqUrl.pathname === '/api/status') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(
@@ -910,7 +936,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === 'GET') {
-    serveStatic(req, res, reqUrl.pathname);
+    serveStatic(req, res, reqUrl);
     return;
   }
 
@@ -964,8 +990,12 @@ server.listen(config.port, host, async () => {
         broadcast('match_roster', { ...roster, displayDurationSec: config.displayDurationSec });
       }
     }
+    const connectedKeys = new Set();
+    for (const client of sseClients) {
+      if (client.key) connectedKeys.add(client.key);
+    }
     for (const user of db.db.users) {
-      if (db.isSubscriptionActive(user) && user.faceitNickname) {
+      if (connectedKeys.has(user.overlayKey) && db.isSubscriptionActive(user) && user.faceitNickname) {
         await checkUserMatch(user);
         if (user.widgets?.matchRoster && user.faceitState?.playerId) {
           const roster = await fetchOngoingRoster(user.faceitState.playerId);
