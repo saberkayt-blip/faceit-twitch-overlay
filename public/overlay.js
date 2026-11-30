@@ -31,23 +31,19 @@
   };
   let latestLiveStats = {
     nickname: 'Player',
-    elo: 2012,
-    sessionDelta: 26,
-    wins: 6,
-    losses: 1,
-    recent: [
-      { win: true, delta: 26 },
-      { win: true, delta: 25 },
-      { win: false, delta: -24 },
-      { win: true, delta: 25 },
-      { win: true, delta: 24 },
-    ],
-    kd: '1.34',
-    kr: '0.82',
-    adr: '89.4',
-    avgKills: '21',
-    hsPercent: '54%',
-    winRate: '58%',
+    unranked: false,
+    level: 0,
+    elo: null,
+    sessionDelta: 0,
+    wins: 0,
+    losses: 0,
+    recent: [],
+    kd: '—',
+    kr: '—',
+    adr: '—',
+    avgKills: '—',
+    hsPercent: '—',
+    winRate: '—',
   };
 
   let hideTimer = null;
@@ -62,13 +58,27 @@
       .replace(/>/g, '&gt;');
   }
 
-  function buildFaceitMiniSvg(level, size = 38) {
+  function buildFaceitMiniSvg(level, size = 38, unranked = false) {
+    const fontSize = Math.round(size * 0.42);
+    if (unranked || !level || level <= 0) {
+      const full = 2 * Math.PI * 41;
+      return `
+        <div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 120 120" style="width:100%;height:100%;">
+            <circle cx="60" cy="60" r="58" fill="#181a1f" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+            <g style="transform-origin:60px 60px;transform:rotate(135deg);">
+              <circle cx="60" cy="60" r="41" fill="none" stroke="#2c2f36" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${(full * 0.75).toFixed(1)} ${full.toFixed(1)}"/>
+            </g>
+          </svg>
+          <span style="position:absolute;font-size:${fontSize}px;font-weight:800;color:#8d95a3;line-height:1;">?</span>
+        </div>
+      `;
+    }
     const info = window.FaceitLevels.getLevelInfo(
       level === 10 ? 2001 : level === 9 ? 1800 : level === 8 ? 1600 : level === 7 ? 1400 : level === 6 ? 1250 : level === 5 ? 1100 : level === 4 ? 950 : level === 3 ? 800 : level === 2 ? 600 : 300
     );
     const full = 2 * Math.PI * 41;
     const arc = full * 0.75 * info.arcRatio;
-    const fontSize = Math.round(size * 0.42);
     return `
       <div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
         <svg viewBox="0 0 120 120" style="width:100%;height:100%;">
@@ -91,7 +101,9 @@
     }
 
     const s = latestLiveStats;
-    const lvlInfo = window.FaceitLevels.getLevelInfo(s.elo);
+    const isUnranked = Boolean(s.unranked || s.elo === null);
+    const lvlInfo = isUnranked ? { level: 0 } : window.FaceitLevels.getLevelInfo(s.elo);
+    const eloDisplay = isUnranked ? 'Калибровка' : `${s.elo} ELO`;
     const signDelta = s.sessionDelta >= 0 ? `+${s.sessionDelta}` : String(s.sessionDelta);
     const posClass = `pos-${widgetsConfig.livePosition || 'top-left'}`;
     const style = widgetsConfig.liveStyle || 'dark_card';
@@ -102,16 +114,16 @@
     if (style === 'mini') {
       liveWidgetEl.innerHTML = `
         <div class="lw-mini">
-          ${buildFaceitMiniSvg(lvlInfo.level, 46)}
-          <span class="lw-mini-elo">${s.elo}</span>
+          ${buildFaceitMiniSvg(lvlInfo.level, 46, isUnranked)}
+          <span class="lw-mini-elo">${isUnranked ? '—' : s.elo}</span>
         </div>
       `;
     } else if (style === 'compact_bar') {
       liveWidgetEl.innerHTML = `
         <div class="lw-compact">
-          ${buildFaceitMiniSvg(lvlInfo.level, 32)}
+          ${buildFaceitMiniSvg(lvlInfo.level, 32, isUnranked)}
           <span class="lw-compact-nick">${escapeHtml(s.nickname)}</span>
-          <span class="lw-compact-elo">${s.elo} ELO (${signDelta})</span>
+          <span class="lw-compact-elo">${eloDisplay} (${signDelta})</span>
           <div class="lw-wl-boxes">
             <div class="lw-wl-mini win">${s.wins}</div>
             <div class="lw-wl-mini loss">${s.losses}</div>
@@ -119,13 +131,15 @@
         </div>
       `;
     } else if (style === 'sync_pro') {
-      const chips = (s.recent || [])
-        .slice(0, 5)
-        .map(
-          (r) =>
-            `<span class="lw-chip ${r.win ? 'win' : 'loss'}">${r.delta >= 0 ? '+' : ''}${r.delta}</span>`
-        )
-        .join('');
+      const chips = (s.recent || []).length
+        ? s.recent
+            .slice(0, 5)
+            .map(
+              (r) =>
+                `<span class="lw-chip ${r.win ? 'win' : 'loss'}">${r.delta >= 0 ? '+' : ''}${r.delta}</span>`
+            )
+            .join('')
+        : `<span style="font-size:11px;color:var(--label-color);">Нет матчей в сессии</span>`;
       liveWidgetEl.innerHTML = `
         <div class="lw-sync">
           <div class="lw-sync-top">
@@ -134,9 +148,9 @@
           </div>
           <div class="lw-sync-bottom">
             <div class="lw-sync-elo-col">
-              ${buildFaceitMiniSvg(lvlInfo.level, 42)}
+              ${buildFaceitMiniSvg(lvlInfo.level, 42, isUnranked)}
               <div>
-                <div class="lw-sync-elo-num">${s.elo}</div>
+                <div class="lw-sync-elo-num">${isUnranked ? '—' : s.elo}</div>
                 <div class="lw-sync-delta">↗ ${signDelta}</div>
               </div>
             </div>
@@ -155,10 +169,10 @@
       // Default: dark_card
       liveWidgetEl.innerHTML = `
         <div class="lw-dark-card">
-          ${buildFaceitMiniSvg(lvlInfo.level, 46)}
+          ${buildFaceitMiniSvg(lvlInfo.level, 46, isUnranked)}
           <div class="lw-dc-info">
             <span class="lw-dc-nick">${escapeHtml(s.nickname)}</span>
-            <span class="lw-dc-elo">${s.elo} ELO (${signDelta})</span>
+            <span class="lw-dc-elo">${eloDisplay} (${signDelta})</span>
           </div>
           <div class="lw-wl-boxes">
             <div class="lw-wl-box win">

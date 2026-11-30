@@ -152,27 +152,68 @@ function sendJson(res, status, obj, extraHeaders = {}) {
   res.end(JSON.stringify(obj));
 }
 
-function getSampleLiveStats(nickname) {
+function getEmptyLiveStats(nickname) {
   return {
     nickname: nickname || 'Player',
-    elo: 2012,
-    sessionDelta: 26,
-    wins: 6,
-    losses: 1,
-    recent: [
-      { win: true, delta: 26 },
-      { win: true, delta: 25 },
-      { win: false, delta: -24 },
-      { win: true, delta: 25 },
-      { win: true, delta: 24 },
-    ],
-    kd: '1.34',
-    kr: '0.82',
-    adr: '89.4',
-    avgKills: '21',
-    hsPercent: '54%',
-    winRate: '58%',
+    unranked: false,
+    level: 0,
+    elo: null,
+    sessionDelta: 0,
+    wins: 0,
+    losses: 0,
+    recent: [],
+    kd: '—',
+    kr: '—',
+    adr: '—',
+    avgKills: '—',
+    hsPercent: '—',
+    winRate: '—',
   };
+}
+
+async function fetchRealLiveStats(nickname, sessionObj = {}) {
+  const base = getEmptyLiveStats(nickname);
+  base.wins = sessionObj.sessionWins || 0;
+  base.losses = sessionObj.sessionLosses || 0;
+  base.sessionDelta = sessionObj.sessionDelta || 0;
+  base.recent = Array.isArray(sessionObj.recentResults) ? sessionObj.recentResults : [];
+
+  if (!config.faceitApiKey || !nickname) return base;
+
+  try {
+    const player = await faceitFetch(
+      `/players?nickname=${encodeURIComponent(nickname)}`
+    );
+    const cs2 = player.games?.cs2;
+    base.nickname = player.nickname || nickname;
+
+    if (!cs2 || !cs2.skill_level || Number(cs2.skill_level) <= 0) {
+      base.unranked = true;
+      base.level = 0;
+      base.elo = null;
+    } else {
+      base.unranked = false;
+      base.level = Number(cs2.skill_level);
+      base.elo = Number(cs2.faceit_elo) || 0;
+    }
+
+    if (player.player_id) {
+      try {
+        const stats = await faceitFetch(`/players/${player.player_id}/stats/cs2`);
+        const lt = stats.lifetime || {};
+        if (lt['Average K/D Ratio']) base.kd = String(lt['Average K/D Ratio']);
+        if (lt['Average Headshots %']) base.hsPercent = `${lt['Average Headshots %']}%`;
+        if (lt['Win Rate %']) base.winRate = `${lt['Win Rate %']}%`;
+        if (lt['ADR']) base.adr = String(lt['ADR']);
+        if (lt['Average Kills']) base.avgKills = String(lt['Average Kills']);
+      } catch {
+        // Player may have 0 CS2 stats yet during calibration
+      }
+    }
+  } catch (err) {
+    console.warn(`[FACEIT] fetchRealLiveStats(${nickname}):`, err.message);
+  }
+  return base;
 }
 
 async function fetchOngoingRoster(playerId) {
@@ -271,10 +312,18 @@ async function checkUserMatch(user) {
     const stats = extractPlayerMatchStats(matchStats, user.faceitState.playerId);
     if (!stats) return;
 
-    const newElo = Number(player.games?.cs2?.faceit_elo ?? user.faceitState.lastElo);
+    const newElo = Number(player.games?.cs2?.faceit_elo ?? user.faceitState.lastElo ?? 0);
     const oldElo = user.faceitState.lastElo ?? newElo;
+    const eloDelta = newElo - oldElo;
     user.faceitState.lastMatchId = latestMatch.match_id;
     user.faceitState.lastElo = newElo;
+    user.faceitState.sessionWins = (user.faceitState.sessionWins || 0) + (stats.win ? 1 : 0);
+    user.faceitState.sessionLosses = (user.faceitState.sessionLosses || 0) + (stats.win ? 0 : 1);
+    user.faceitState.sessionDelta = (user.faceitState.sessionDelta || 0) + eloDelta;
+    user.faceitState.recentResults = [
+      { win: stats.win, delta: eloDelta },
+      ...(user.faceitState.recentResults || []),
+    ].slice(0, 5);
     db.saveDb();
 
     broadcast(
@@ -284,12 +333,15 @@ async function checkUserMatch(user) {
         nickname: player.nickname || user.faceitNickname,
         oldElo,
         newElo,
-        eloDelta: newElo - oldElo,
+        eloDelta,
         displayDurationSec: config.displayDurationSec,
         ...stats,
       },
       user.overlayKey
     );
+
+    const updatedLive = await fetchRealLiveStats(user.faceitNickname, user.faceitState);
+    broadcast('live_stats', updatedLive, user.overlayKey);
   } catch (err) {
     console.error(`[UserPoll:${user.username}]`, err.message);
   }
@@ -523,27 +575,23 @@ const server = http.createServer(async (req, res) => {
     const client = { res, key };
     sseClients.add(client);
 
-    // Immediately sync widget toggles and current live stats to the connected overlay
+    // Immediately sync widget toggles and real live stats to the connected overlay
     const initWidgets = key
       ? { ...defaultWidgets(), ...(db.getUserByOverlayKey(key)?.widgets || {}) }
       : state.widgets || defaultWidgets();
     const initUser = key ? db.getUserByOverlayKey(key) : null;
-    const initStats = initUser
-      ? {
-          ...getSampleLiveStats(initUser.faceitNickname || initUser.username),
-          elo: initUser.faceitState?.lastElo ?? 1000,
-        }
-      : {
-          ...getSampleLiveStats(config.faceitNickname),
-          elo: state.lastElo ?? 2012,
-          wins: state.sessionWins || 0,
-          losses: state.sessionLosses || 0,
-          sessionDelta: state.sessionDelta || 0,
-          recent: state.recentResults?.length ? state.recentResults : getSampleLiveStats().recent,
-        };
+    const initNick = initUser ? initUser.faceitNickname || initUser.username : config.faceitNickname;
 
     res.write(`event: widgets_config\ndata: ${JSON.stringify(initWidgets)}\n\n`);
-    res.write(`event: live_stats\ndata: ${JSON.stringify(initStats)}\n\n`);
+    res.write(`event: live_stats\ndata: ${JSON.stringify(getEmptyLiveStats(initNick))}\n\n`);
+
+    fetchRealLiveStats(initNick, initUser ? initUser.faceitState : state).then((realStats) => {
+      if (sseClients.has(client)) {
+        try {
+          res.write(`event: live_stats\ndata: ${JSON.stringify(realStats)}\n\n`);
+        } catch {}
+      }
+    });
 
     req.on('close', () => sseClients.delete(client));
     return;
@@ -803,6 +851,11 @@ const server = http.createServer(async (req, res) => {
         user.theme = body.theme;
       }
       db.saveDb();
+      if (user.faceitNickname) {
+        fetchRealLiveStats(user.faceitNickname, user.faceitState).then((realStats) => {
+          broadcast('live_stats', realStats, user.overlayKey);
+        });
+      }
       sendJson(res, 200, { ok: true, user: db.sanitizeUser(user) });
     } catch (err) {
       sendJson(res, 400, { ok: false, error: err.message });
