@@ -1010,6 +1010,7 @@ setInterval(() => {
 
 const host = process.env.PORT ? '0.0.0.0' : '127.0.0.1';
 server.listen(config.port, host, async () => {
+  await db.initRemoteDb();
   console.log(`[Server] Overlay URL (OBS):  http://127.0.0.1:${config.port}/`);
   console.log(`[Server] User Cabinet:       http://127.0.0.1:${config.port}/app.html`);
   console.log(`[Server] Preview / Test UI:  http://127.0.0.1:${config.port}/preview.html`);

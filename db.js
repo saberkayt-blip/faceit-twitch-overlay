@@ -4,6 +4,13 @@ const crypto = require('crypto');
 
 const DATA_DIR = path.join(__dirname, 'data');
 const DB_PATH = path.join(DATA_DIR, 'db.json');
+const REDIS_KEY = 'faceit_overlay_db_v1';
+
+function getUpstashConfig() {
+  const url = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '');
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN || '';
+  return url && token ? { url, token } : null;
+}
 
 function ensureDir() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -29,12 +36,66 @@ function loadDb() {
 }
 
 const db = loadDb();
+let remoteSyncTimer = null;
+
+async function initRemoteDb() {
+  const upstash = getUpstashConfig();
+  if (!upstash) {
+    console.log('[DB] Upstash Redis not configured — using local data/db.json');
+    return;
+  }
+  try {
+    const res = await fetch(`${upstash.url}/get/${REDIS_KEY}`, {
+      headers: { Authorization: `Bearer ${upstash.token}` },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (data && data.result) {
+      const parsed = JSON.parse(data.result);
+      db.users = Array.isArray(parsed.users) ? parsed.users : [];
+      db.codes = Array.isArray(parsed.codes) ? parsed.codes : [];
+      db.sessions = parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {};
+      console.log(`[DB] Loaded ${db.users.length} users from Upstash Redis.`);
+    } else {
+      console.log('[DB] Upstash Redis connected (empty database).');
+    }
+  } catch (err) {
+    console.error('[DB] Failed to load from Upstash Redis:', err.message);
+  }
+}
+
+async function pushRemoteDb() {
+  const upstash = getUpstashConfig();
+  if (!upstash) return;
+  try {
+    const res = await fetch(upstash.url, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${upstash.token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(['SET', REDIS_KEY, JSON.stringify(db)]),
+    });
+    if (!res.ok) {
+      console.error('[DB] Upstash save failed:', res.status);
+    }
+  } catch (err) {
+    console.error('[DB] Upstash save error:', err.message);
+  }
+}
 
 function saveDb() {
   ensureDir();
   const tmp = `${DB_PATH}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2), 'utf8');
   fs.renameSync(tmp, DB_PATH);
+
+  if (getUpstashConfig()) {
+    clearTimeout(remoteSyncTimer);
+    remoteSyncTimer = setTimeout(() => {
+      pushRemoteDb();
+    }, 250);
+  }
 }
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
@@ -267,6 +328,7 @@ function sanitizeUser(user) {
 
 module.exports = {
   db,
+  initRemoteDb,
   saveDb,
   createUser,
   authenticateUser,
