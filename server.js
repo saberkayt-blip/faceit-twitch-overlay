@@ -1070,6 +1070,7 @@ const server = http.createServer(async (req, res) => {
       if (body.density !== undefined) target.density = body.density;
       if (body.font !== undefined) target.font = body.font;
       if (body.position !== undefined) target.position = body.position;
+      if (body.transparentBg !== undefined) target.transparentBg = Boolean(body.transparentBg);
       if (body.showCountry !== undefined) target.showCountry = Boolean(body.showCountry);
       if (body.showRegion !== undefined) target.showRegion = Boolean(body.showRegion);
       if (body.stats && typeof body.stats === 'object') {
@@ -1100,6 +1101,50 @@ const server = http.createServer(async (req, res) => {
       broadcast('custom_overlays', list, user.overlayKey);
     }
     sendJson(res, 200, { ok: true, customOverlays: list });
+    return;
+  }
+
+  if (req.method === 'POST' && reqUrl.pathname === '/api/me/test-scroll') {
+    const cookies = parseCookies(req);
+    const user = db.getUserBySession(cookies.fc_session);
+    if (!user) {
+      sendJson(res, 401, { ok: false, error: 'Требуется вход' });
+      return;
+    }
+    if (!db.isSubscriptionActive(user)) {
+      sendJson(res, 403, { ok: false, error: 'Подписка не активна' });
+      return;
+    }
+    try {
+      const body = await readJsonBody(req);
+      const delta = Number(body.delta ?? 25);
+      const baseStats = await fetchRealLiveStats(user.faceitNickname || user.username, user.faceitState);
+      const baseElo = Number(baseStats.elo || 2796);
+      const newElo = Math.max(100, baseElo + delta);
+      user.faceitState.lastElo = newElo;
+      user.faceitState.sessionWins = (user.faceitState.sessionWins || 0) + (delta >= 0 ? 1 : 0);
+      user.faceitState.sessionLosses = (user.faceitState.sessionLosses || 0) + (delta < 0 ? 1 : 0);
+      user.faceitState.sessionDelta = (user.faceitState.sessionDelta || 0) + delta;
+
+      broadcast(
+        'live_stats',
+        {
+          ...baseStats,
+          unranked: false,
+          level: newElo >= 2001 ? 10 : 9,
+          elo: newElo,
+          adr: baseStats.adr !== '—' ? (parseFloat(baseStats.adr) + (delta >= 0 ? 1.2 : -1.1)).toFixed(1) : '88.5',
+          kd: baseStats.kd !== '—' ? (parseFloat(baseStats.kd) + (delta >= 0 ? 0.03 : -0.02)).toFixed(2) : '1.25',
+          wins: user.faceitState.sessionWins,
+          losses: user.faceitState.sessionLosses,
+          sessionDelta: user.faceitState.sessionDelta,
+        },
+        user.overlayKey
+      );
+      sendJson(res, 200, { ok: true, elo: newElo });
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'Bad Request' });
+    }
     return;
   }
 

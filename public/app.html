@@ -245,6 +245,19 @@
       padding: 1px 4px; border-radius: 3px; background: #1d4ed8; color: #fff; font-size: 9px; font-weight: 800;
     }
 
+    /* Transparent backing only (70% opacity / 30% transparent, text & icons stay 100% crisp) */
+    .pv-trans .pv-clean .pv-top,
+    .pv-trans .pv-clean .pv-bottom {
+      background: rgba(245, 246, 248, 0.7) !important;
+    }
+    .pv-trans .pv-slate .pv-top,
+    .pv-trans .pv-slate .pv-bottom,
+    .pv-trans .pv-dark-pill,
+    .pv-trans .pv-min-bar,
+    .pv-trans .ch-pv-card {
+      background: rgba(16, 18, 23, 0.7) !important;
+    }
+
     /* Toggle switches */
     .toggle-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
     .toggle-row {
@@ -359,7 +372,9 @@
       <div class="builder-header">
         <h2 style="font-size:18px;color:#f3f4f6;">Мои оверлеи (конструктор с предпросмотром)</h2>
         <div class="row-inline">
-          <input id="new-overlay-name" type="text" placeholder="Название оверлея..." style="width:200px;" />
+          <button style="padding:7px 11px;font-size:12px;" class="btn-success" onclick="testScrollElo(25)">Тест +25 ELO</button>
+          <button style="padding:7px 11px;font-size:12px;" class="btn-danger" onclick="testScrollElo(-25)">Тест -25 ELO</button>
+          <input id="new-overlay-name" type="text" placeholder="Название оверлея..." style="width:185px;" />
           <button class="btn-primary" onclick="createNewOverlay()">+ Создать оверлей</button>
         </div>
       </div>
@@ -419,12 +434,73 @@
         </div>`;
     }
 
+    function makeChallengerSvg(size = 34) {
+      return `
+        <div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
+          <svg viewBox="0 0 120 120" style="width:100%;height:100%;display:block;">
+            <circle cx="60" cy="60" r="57" fill="#16181c"/>
+            <g fill="#e8143b">
+              <polygon points="34,26 42,22 39,33 31,34"/>
+              <polygon points="24,38 33,35 32,46 23,46"/>
+              <polygon points="19,53 28,51 29,62 20,62"/>
+              <polygon points="21,69 29,66 32,76 23,78"/>
+              <polygon points="28,83 36,79 40,87 32,90"/>
+            </g>
+            <g fill="#e8143b">
+              <polygon points="86,26 78,22 81,33 89,34"/>
+              <polygon points="96,38 87,35 88,46 97,46"/>
+              <polygon points="101,53 92,51 91,62 100,62"/>
+              <polygon points="99,69 91,66 88,76 97,78"/>
+              <polygon points="92,83 84,79 80,87 88,90"/>
+            </g>
+            <line x1="42" y1="91" x2="78" y2="99" stroke="#e8143b" stroke-width="4" stroke-linecap="round"/>
+            <line x1="78" y1="91" x2="42" y2="99" stroke="#e8143b" stroke-width="4" stroke-linecap="round"/>
+            <polygon points="35,57 60,57 78,38 72,73 59,62" fill="#e8143b"/>
+          </svg>
+        </div>`;
+    }
+
     function renderOverlayPreviewHtml(ov) {
       const nick = stateData?.user?.faceitNickname || 'Resolve99';
       const st = ov.stats || {};
       const detailed = ov.density !== 'compact';
       const fontCls = `pv-font-${ov.font || 'chakra'}`;
-      const eloIcon = `<svg style="width:13px;height:13px;flex-shrink:0;opacity:0.85;" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,14 7,9 11,12 18,5"/><polyline points="13,5 18,5 18,10"/></svg>`;
+      const opStyle = ov.transparentBg ? 'opacity:0.78;' : '';
+      const eloIcon = `<svg style="width:14px;height:14px;flex-shrink:0;opacity:0.9;" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4,14 9,6 15,13 20,5"/><circle cx="4" cy="14" r="2.2" fill="currentColor" stroke="none"/><circle cx="9" cy="6" r="2.2" fill="currentColor" stroke="none"/><circle cx="15" cy="13" r="2.2" fill="currentColor" stroke="none"/><circle cx="20" cy="5" r="2.2" fill="currentColor" stroke="none"/></svg>`;
+
+      if (ov.design === 'challenger_bar') {
+        return `
+          <div class="${fontCls} ch-pv-card" style="display:inline-flex;align-items:center;gap:14px;padding:10px 16px 10px 10px;border-radius:14px;background:#101217;border:1px solid rgba(255,255,255,0.08);color:#fff;">
+            <div style="display:inline-flex;align-items:center;gap:7px;padding:3px 5px 3px 10px;border-radius:999px;background:#e8143b;font-weight:800;font-size:14px;">#131 ${makeChallengerSvg(28)}</div>
+            <span style="font-size:24px;font-weight:800;">4017</span>
+            ${detailed ? `<div style="text-align:center;line-height:1;color:#39d353;"><b>4</b><br/><span style="font-size:9px;">Wins</span></div><div style="text-align:center;line-height:1;color:#f85149;"><b>1</b><br/><span style="font-size:9px;">Losses</span></div>` : ''}
+          </div>
+        `;
+      }
+
+      if (ov.design === 'challenger_card') {
+        return `
+          <div class="${fontCls} ch-pv-card" style="width:100%;max-width:340px;padding:12px 14px;border-radius:14px;background:#101217;border:1px solid rgba(255,255,255,0.08);color:#fff;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <div style="display:inline-flex;align-items:center;gap:8px;">
+                <div style="display:inline-flex;align-items:center;gap:6px;padding:3px 5px 3px 9px;border-radius:999px;background:#e8143b;font-weight:800;font-size:13px;">#22 ${makeChallengerSvg(26)}</div>
+                <span style="font-size:22px;font-weight:800;">4289</span>
+              </div>
+              <span style="font-size:13px;font-weight:700;">1.45 <span style="opacity:0.5;font-size:11px;">KDR</span></span>
+              <span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;"><img src="https://flagcdn.com/w40/ru.png" style="width:16px;height:12px;border-radius:2px;" alt=""/> #14</span>
+            </div>
+            ${detailed ? `<div style="text-align:center;font-size:9px;letter-spacing:0.14em;color:rgba(255,255,255,0.42);margin:9px 0 6px;">STATS TODAY</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">
+              <div style="display:flex;gap:10px;">
+                <div style="text-align:center;line-height:1;color:#39d353;"><b>3</b><br/><span style="font-size:9px;">Wins</span></div>
+                <div style="text-align:center;line-height:1;color:#f85149;"><b>1</b><br/><span style="font-size:9px;">Losses</span></div>
+              </div>
+              <div style="text-align:center;line-height:1.1;"><b>26 / 67.0</b><br/><span style="font-size:9px;opacity:0.55;">Avg. Kills / ADR</span></div>
+              <div style="text-align:center;line-height:1.1;"><b>1.41</b><br/><span style="font-size:9px;opacity:0.55;">K/D</span></div>
+            </div>` : ''}
+          </div>
+        `;
+      }
 
       if (ov.design === 'dark_pill') {
         const ranks = [];
@@ -506,7 +582,7 @@
                   <button class="btn-danger" style="padding:6px 10px;font-size:12px;" onclick="deleteOverlay('${ov.id}')">Удалить</button>
                 </div>
               </div>
-              <div class="ov-stage">${renderOverlayPreviewHtml(ov)}</div>
+              <div class="ov-stage ${ov.transparentBg ? 'pv-trans' : ''}">${renderOverlayPreviewHtml(ov)}</div>
               <div class="ov-card-foot">
                 <span style="font-size:11px;color:#8d95a3;">Дизайн: ${ov.design} · ${ov.density === 'compact' ? 'Укороченный' : 'Детальный'}</span>
                 <button class="btn-primary" style="padding:7px 12px;font-size:12px;" onclick="copyCustomOverlayUrl('${ov.id}', this)">Скопировать ссылку</button>
@@ -516,9 +592,11 @@
                   <div class="field">
                     <label>Дизайн</label>
                     <select onchange="updateOverlay('${ov.id}', { design: this.value })">
-                      <option value="clean_white" ${ov.design === 'clean_white' ? 'selected' : ''}>Clean White (Белый, как на скрине)</option>
-                      <option value="dark_pill" ${ov.design === 'dark_pill' ? 'selected' : ''}>Dark Matte (Тёмная капсула)</option>
+                      <option value="clean_white" ${ov.design === 'clean_white' ? 'selected' : ''}>Clean White (Белый)</option>
                       <option value="slate_pro" ${ov.design === 'slate_pro' ? 'selected' : ''}>Slate Pro (Тёмный детальный)</option>
+                      <option value="dark_pill" ${ov.design === 'dark_pill' ? 'selected' : ''}>Dark Matte (Тёмная капсула)</option>
+                      <option value="challenger_bar" ${ov.design === 'challenger_bar' ? 'selected' : ''}>Challenger Bar (Топ-1000 полоска)</option>
+                      <option value="challenger_card" ${ov.design === 'challenger_card' ? 'selected' : ''}>Challenger Today (Топ-1000 карточка)</option>
                       <option value="minimal_bar" ${ov.design === 'minimal_bar' ? 'selected' : ''}>Compact Minimal (Только ELO)</option>
                     </select>
                   </div>
@@ -564,6 +642,10 @@
                 </div>
                 <div class="toggle-list" style="margin-bottom:0;">
                   <div class="toggle-row">
+                    <span>Прозрачная плашка (полупрозрачный фон)</span>
+                    <label class="switch"><input type="checkbox" ${ov.transparentBg ? 'checked' : ''} onchange="updateOverlay('${ov.id}', { transparentBg: this.checked })" /><span class="slider"></span></label>
+                  </div>
+                  <div class="toggle-row">
                     <span>Показывать флаг страны и место</span>
                     <label class="switch"><input type="checkbox" ${ov.showCountry ? 'checked' : ''} onchange="updateOverlay('${ov.id}', { showCountry: this.checked })" /><span class="slider"></span></label>
                   </div>
@@ -577,6 +659,14 @@
           `;
         })
         .join('');
+    }
+
+    async function testScrollElo(delta) {
+      await fetch('/api/me/test-scroll', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ delta }),
+      });
     }
 
     function toggleSettings(id) {

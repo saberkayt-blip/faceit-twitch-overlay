@@ -88,7 +88,7 @@ body {
   gap: 12px;
   padding: 8px 18px 8px 10px;
   border-radius: 999px;
-  background: var(--tile-bg);
+  background: #12141a;
   border: 1px solid var(--tile-border);
 }
 
@@ -108,7 +108,7 @@ body {
   gap: 14px;
   padding: 12px 16px;
   border-radius: 14px;
-  background: var(--tile-bg);
+  background: #12141a;
   border: 1px solid var(--tile-border);
 }
 
@@ -181,7 +181,7 @@ body {
   gap: 14px;
   padding: 7px 12px;
   border-radius: 10px;
-  background: var(--tile-bg);
+  background: #12141a;
   border: 1px solid var(--tile-border);
 }
 
@@ -435,7 +435,7 @@ body {
   gap: 16px;
   padding: 10px 18px 10px 12px;
   border-radius: 14px;
-  background: rgba(16, 19, 26, 0.92);
+  background: #12151d;
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #f3f4f6;
 }
@@ -454,7 +454,7 @@ body {
   gap: 12px;
   padding: 6px 14px;
   border-radius: 10px;
-  background: rgba(16, 19, 26, 0.92);
+  background: #12151d;
   border: 1px solid rgba(255, 255, 255, 0.09);
   color: #e5e7eb;
   font-size: 12px;
@@ -499,6 +499,171 @@ body {
 .co-wl-l { color: #c24141; font-weight: 800; }
 .co-slate-pro .co-wl-w { color: #6ab083; }
 .co-slate-pro .co-wl-l { color: #c25959; }
+
+/* ========================
+   DIGIT SCROLL ODOMETER (GPU-only)
+   ======================== */
+.odo-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  transition: color 0.45s ease;
+}
+
+.odo-wrap.flash-up { color: #39d353 !important; }
+.odo-wrap.flash-down { color: #f85149 !important; }
+
+.odo-wrap > span,
+.odo-slot {
+  display: inline-block;
+  height: 1em;
+  line-height: 1em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.odo-slot {
+  overflow: hidden;
+}
+
+.odo-track {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}
+
+.odo-track > span {
+  display: block;
+  height: 1em;
+  line-height: 1em;
+  text-align: center;
+}
+
+.odo-track.roll-up {
+  animation: odoRollUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.odo-track.roll-down {
+  animation: odoRollDown 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes odoRollUp {
+  0% { transform: translateY(0%); }
+  100% { transform: translateY(-50%); }
+}
+
+@keyframes odoRollDown {
+  0% { transform: translateY(-50%); }
+  100% { transform: translateY(0%); }
+}
+
+/* ========================
+   CHALLENGER DESIGNS (Reference Screenshot)
+   ======================== */
+.ch-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  background: #e8143b;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.ch-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px 10px 12px;
+  border-radius: 14px;
+  background: #101217;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+}
+
+.ch-elo-big {
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+}
+
+.ch-wl-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+
+.ch-wl-col.w .ch-wl-v { color: #39d353; font-size: 16px; font-weight: 800; }
+.ch-wl-col.l .ch-wl-v { color: #f85149; font-size: 16px; font-weight: 800; }
+.ch-wl-col.w .ch-wl-t { color: #39d353; font-size: 10px; font-weight: 600; }
+.ch-wl-col.l .ch-wl-t { color: #f85149; font-size: 10px; font-weight: 600; }
+
+.ch-card {
+  width: 390px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #101217;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+}
+
+.ch-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ch-today-lbl {
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.42);
+  margin: 12px 0 8px;
+}
+
+.ch-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ch-stat-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ch-stat-v { font-size: 16px; font-weight: 800; color: #ffffff; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.ch-stat-l { font-size: 10px; color: rgba(255, 255, 255, 0.55); margin-top: 2px; }
+
+/* Semi-transparent backing toggle (70% opacity / 30% transparent, text & icons stay 100% opaque) */
+.co-transparent .co-clean-white .co-top,
+.co-transparent .co-clean-white .co-bottom {
+  background: rgba(245, 246, 248, 0.7) !important;
+  box-shadow: none !important;
+}
+.co-transparent .co-slate-pro .co-top,
+.co-transparent .co-slate-pro .co-bottom,
+.co-transparent .lw-dark-card,
+.co-transparent .lw-compact,
+.co-transparent .lw-mini,
+.co-transparent .ch-bar,
+.co-transparent .ch-card {
+  background: rgba(16, 18, 23, 0.7) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
 
 /* ========================
    2. MATCH-START ROSTER OVERLAY

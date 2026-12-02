@@ -129,6 +129,7 @@ function defaultCustomOverlay(name = 'Основной оверлей') {
     density: 'detailed',   // 'detailed' | 'compact'
     font: 'chakra',        // 'chakra' | 'rajdhani' | 'oxanium' | 'barlow' | 'teko'
     position: 'top-left',
+    transparentBg: false,
     stats: {
       adr: true,
       avg: true,
