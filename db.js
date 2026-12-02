@@ -121,6 +121,27 @@ function generateAccessCode() {
   return `FC-${part()}-${part()}-${part()}`;
 }
 
+function defaultCustomOverlay(name = 'Основной оверлей') {
+  return {
+    id: generateId('ovl_'),
+    name,
+    design: 'clean_white', // 'clean_white' | 'dark_pill' | 'slate_pro' | 'minimal_bar'
+    density: 'detailed',   // 'detailed' | 'compact'
+    font: 'chakra',        // 'chakra' | 'rajdhani' | 'oxanium' | 'barlow' | 'teko'
+    position: 'top-left',
+    stats: {
+      adr: true,
+      avg: true,
+      kd: true,
+      kr: true,
+      hs: true,
+      wl: true,
+    },
+    showCountry: true,
+    showRegion: true,
+  };
+}
+
 function createUser({ username, password, faceitNickname }) {
   const cleanUser = String(username || '').trim().toLowerCase();
   if (!cleanUser || cleanUser.length < 3) {
@@ -141,11 +162,9 @@ function createUser({ username, password, faceitNickname }) {
     theme: 'obsidian',
     widgets: {
       postMatch: true,
-      liveWidget: false,
-      liveStyle: 'dark_card',
-      livePosition: 'top-left',
       matchRoster: true,
     },
+    customOverlays: [defaultCustomOverlay('Основной оверлей')],
     overlayKey: generateId('ov_'),
     linkToken: generateId('tg_'),
     telegramId: null,
@@ -299,8 +318,17 @@ function deleteCode(codeStr) {
   return false;
 }
 
+function ensureUserOverlays(user) {
+  if (!Array.isArray(user.customOverlays)) {
+    user.customOverlays = [defaultCustomOverlay('Основной оверлей')];
+    saveDb();
+  }
+  return user.customOverlays;
+}
+
 function sanitizeUser(user) {
   const active = isSubscriptionActive(user);
+  const customOverlays = ensureUserOverlays(user);
   return {
     id: user.id,
     username: user.username,
@@ -308,12 +336,10 @@ function sanitizeUser(user) {
     theme: user.theme || 'obsidian',
     widgets: {
       postMatch: true,
-      liveWidget: false,
-      liveStyle: 'dark_card',
-      livePosition: 'top-left',
       matchRoster: true,
       ...(user.widgets || {}),
     },
+    customOverlays,
     overlayKey: user.overlayKey,
     linkToken: user.linkToken,
     telegramVerified: Boolean(user.telegramVerified),
@@ -346,5 +372,7 @@ module.exports = {
   createCode,
   redeemCode,
   deleteCode,
+  defaultCustomOverlay,
+  ensureUserOverlays,
   sanitizeUser,
 };

@@ -6,46 +6,17 @@
   <title>FACEIT Overlay — Кабинет</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Chakra+Petch:wght@500;600;700&family=Oxanium:wght@600;700;800&family=Rajdhani:wght@600;700&family=Teko:wght@600;700&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --p-win: #6ab083;
-      --p-loss: #c25959;
-      --p-tile: rgba(17, 19, 24, 0.92);
-      --p-border: rgba(255, 255, 255, 0.09);
-      --p-label: #8d95a3;
-      --p-val: #f0f2f5;
-    }
-    :root[data-preview-theme='monochrome'] {
-      --p-win: #eceff4;
-      --p-loss: #b46060;
-      --p-tile: rgba(14, 15, 18, 0.94);
-      --p-border: rgba(255, 255, 255, 0.12);
-      --p-label: #8b9099;
-      --p-val: #f5f6f8;
-    }
-    :root[data-preview-theme='steel'] {
-      --p-win: #6ea39a;
-      --p-loss: #b95e5e;
-      --p-tile: rgba(18, 23, 32, 0.92);
-      --p-border: rgba(165, 180, 203, 0.14);
-      --p-label: #8e9cb0;
-      --p-val: #edf1f7;
-    }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
       background: #0b0d12;
       color: #eef1f6;
       font-family: 'Chakra Petch', 'Segoe UI', sans-serif;
-      padding: 24px 20px 48px;
+      padding: 24px 20px 56px;
     }
-    .wrap {
-      width: 100%;
-      max-width: 1120px;
-      margin: 0 auto;
-    }
+    .wrap { width: 100%; max-width: 1120px; margin: 0 auto; }
     .topbar {
       display: flex;
       align-items: center;
@@ -77,52 +48,28 @@
       margin-bottom: 14px;
       color: #f3f4f6;
     }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 16px;
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 16px;
-    }
-    @media (max-width: 960px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 680px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
-    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 720px) { .grid-2 { grid-template-columns: 1fr; } }
 
-    .auth-wrap {
-      max-width: 440px;
-      margin: 48px auto 0;
-    }
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .field label {
-      font-size: 12px;
-      color: #8d95a3;
-      font-weight: 600;
-    }
+    .auth-wrap { max-width: 440px; margin: 48px auto 0; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: #8d95a3; font-weight: 600; }
     input, select {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 12px;
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: #0a0c10;
       color: #f3f4f6;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13px;
     }
     button, .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      padding: 9px 15px;
+      padding: 9px 14px;
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.14);
       background: #1d222e;
@@ -154,141 +101,156 @@
 
     .qr-box { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
     .qr-img { width: 132px; height: 132px; border-radius: 10px; background: #fff; padding: 6px; }
-    .pill {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-    }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 12px; font-weight: 700; }
     .pill.active { background: rgba(106, 176, 131, 0.16); color: #6ab083; border: 1px solid rgba(106, 176, 131, 0.35); }
     .pill.pending { background: rgba(234, 179, 8, 0.14); color: #eab308; border: 1px solid rgba(234, 179, 8, 0.35); }
     .pill.revoked { background: rgba(194, 89, 89, 0.16); color: #c25959; border: 1px solid rgba(194, 89, 89, 0.35); }
 
-    /* Showcase Widget Cards */
-    .widget-card {
+    /* Custom Overlay Builder */
+    .builder-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 22px 0 14px;
+      flex-wrap: wrap;
+    }
+    .builder-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(490px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 560px) {
+      .builder-grid { grid-template-columns: 1fr; }
+    }
+    .ov-card {
       background: #12151d;
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 14px;
       overflow: hidden;
-      display: flex;
-      flex-direction: column;
     }
-    .widget-stage {
-      height: 156px;
-      background:
-        radial-gradient(circle at 50% 35%, rgba(255, 85, 0, 0.07), transparent 65%),
-        repeating-linear-gradient(135deg, #121620 0px, #121620 14px, #0f121a 14px, #0f121a 28px);
+    .ov-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      gap: 10px;
+    }
+    .ov-name { font-size: 15px; font-weight: 700; color: #f3f4f6; }
+    .ov-stage {
+      min-height: 155px;
+      padding: 18px;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      background:
+        repeating-linear-gradient(135deg, #161a24 0px, #161a24 14px, #12161f 14px, #12161f 28px);
       border-bottom: 1px solid rgba(255, 255, 255, 0.06);
     }
-    .widget-body {
+    .ov-card-foot {
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ov-settings {
       padding: 16px;
+      background: #0d1016;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .stat-chips {
       display: flex;
-      flex-direction: column;
-      flex: 1;
-    }
-    .widget-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: #f3f4f6;
-      margin-bottom: 5px;
-    }
-    .widget-desc {
-      font-size: 12px;
-      color: #8d95a3;
-      line-height: 1.45;
-      margin-bottom: 14px;
-      flex: 1;
-    }
-    .widget-actions {
-      display: flex;
+      flex-wrap: wrap;
       gap: 8px;
+      margin-bottom: 12px;
     }
-    .widget-actions button { flex: 1; font-size: 12px; padding: 8px 10px; }
-
-    /* Mini preview components inside .widget-stage */
-    .pv-dark-card {
+    .stat-chip {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: var(--p-tile);
-      border: 1px solid var(--p-border);
-    }
-    .pv-mini-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 7px 16px 7px 8px;
-      border-radius: 999px;
-      background: var(--p-tile);
-      border: 1px solid var(--p-border);
-    }
-    .pv-compact {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
+      gap: 6px;
       padding: 6px 10px;
-      border-radius: 8px;
-      background: var(--p-tile);
-      border: 1px solid var(--p-border);
+      border-radius: 7px;
+      background: #151923;
+      border: 1px solid rgba(255, 255, 255, 0.1);
       font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
     }
-    .pv-wl {
-      padding: 4px 7px;
-      border-radius: 6px;
-      text-align: center;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--p-val);
-    }
-    .pv-wl.w { background: rgba(106,176,131,0.16); border: 1px solid rgba(106,176,131,0.42); }
-    .pv-wl.l { background: rgba(194,89,89,0.16); border: 1px solid rgba(194,89,89,0.42); }
+    .stat-chip input { width: auto; }
 
-    .pv-sync {
+    /* Live Preview Styles inside .ov-stage */
+    .pv-font-chakra { font-family: 'Chakra Petch', sans-serif; }
+    .pv-font-rajdhani { font-family: 'Rajdhani', sans-serif; }
+    .pv-font-oxanium { font-family: 'Oxanium', sans-serif; }
+    .pv-font-barlow { font-family: 'Barlow Condensed', sans-serif; }
+    .pv-font-teko { font-family: 'Teko', sans-serif; }
+
+    .pv-stack { display: inline-flex; flex-direction: column; align-items: stretch; gap: 6px; }
+    .pv-clean .pv-top {
       width: 100%;
-      max-width: 300px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--p-tile);
-      border: 1px solid var(--p-border);
-      font-size: 11px;
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 8px 16px 8px 10px; border-radius: 14px;
+      background: #f5f6f8; color: #16181d;
     }
-    .pv-post {
-      text-align: center;
+    .pv-clean .pv-bottom {
+      width: 100%;
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 5px 12px; border-radius: 10px;
+      background: #f5f6f8; color: #272b33; font-size: 11px; font-weight: 700;
+    }
+    .pv-slate .pv-top {
+      width: 100%;
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding: 8px 16px 8px 10px; border-radius: 14px;
+      background: #141821; border: 1px solid rgba(255,255,255,0.1); color: #f3f4f6;
+    }
+    .pv-slate .pv-bottom {
+      width: 100%;
+      display: inline-flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 5px 12px; border-radius: 10px;
+      background: #141821; border: 1px solid rgba(255,255,255,0.1); color: #e5e7eb; font-size: 11px; font-weight: 700;
+    }
+    .pv-dark-pill {
+      display: inline-flex; align-items: center; gap: 12px;
+      padding: 10px 14px; border-radius: 12px;
+      background: #181a20; border: 1px solid rgba(255,255,255,0.09); color: #f3f4f6;
+    }
+    .pv-min-bar {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 7px 16px 7px 9px; border-radius: 999px;
+      background: #181a20; border: 1px solid rgba(255,255,255,0.09); color: #f3f4f6;
+    }
+    .pv-wl-box {
+      min-width: 44px;
+      height: 40px;
+      padding: 4px 8px;
+      border-radius: 6px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      justify-content: center;
+      gap: 2px;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1;
     }
-    .pv-roster {
-      width: 100%;
-      max-width: 280px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      padding: 10px;
-      border-radius: 10px;
-      background: var(--p-tile);
-      border: 1px solid var(--p-border);
-      font-size: 11px;
+    .pv-wl-box span { font-size: 9px; line-height: 1; font-weight: 600; color: #8d95a3; }
+    .pv-wl-box.w { background: rgba(106,176,131,0.16); border: 1px solid rgba(106,176,131,0.42); }
+    .pv-wl-box.l { background: rgba(194,89,89,0.16); border: 1px solid rgba(194,89,89,0.42); }
+    .pv-eu {
+      padding: 1px 4px; border-radius: 3px; background: #1d4ed8; color: #fff; font-size: 9px; font-weight: 800;
     }
 
     /* Toggle switches */
     .toggle-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
     .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: #0a0c10;
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 8px;
+      background: #0a0c10; border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .toggle-row span { font-size: 13px; font-weight: 600; }
     .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
@@ -315,7 +277,6 @@
         <button id="tab-login" class="active" onclick="switchAuthTab('login')">Вход</button>
         <button id="tab-register" onclick="switchAuthTab('register')">Регистрация</button>
       </div>
-
       <div class="field">
         <label>Логин</label>
         <input id="auth-username" type="text" placeholder="Минимум 3 символа" />
@@ -328,14 +289,12 @@
         <label>Никнейм на FACEIT</label>
         <input id="auth-faceit" type="text" placeholder="Например: resolve99" />
       </div>
-
       <button class="btn-primary" style="width:100%;" onclick="submitAuth()">Продолжить</button>
       <div id="auth-msg" class="msg"></div>
     </div>
 
     <!-- Dashboard -->
     <div id="dash-panel" class="hidden">
-      <!-- Top Row: Telegram + Subscription -->
       <div class="grid-2">
         <div class="card">
           <h2>1. Привязка Telegram</h2>
@@ -360,7 +319,7 @@
         <div class="card">
           <h2>2. Доступ и подписка</h2>
           <div style="margin-bottom:12px;">
-            <span id="sub-pill" class="pill pending">Ожидает выдачи</span>
+            <span id="sub-pill" class="pill pending">Ожидает доступа</span>
             <span id="sub-expiry" style="font-size:13px;color:#8d95a3;margin-left:8px;"></span>
           </div>
           <div class="field">
@@ -374,17 +333,16 @@
         </div>
       </div>
 
-      <!-- Profile & Theme -->
       <div class="card">
-        <h2>3. Игрок и цветовая тема (превью ниже обновляется сразу)</h2>
+        <h2>3. Игрок и тема событий матча</h2>
         <div class="grid-2">
           <div class="field">
             <label>Никнейм на FACEIT</label>
             <input id="set-faceit" type="text" placeholder="resolve99" />
           </div>
           <div class="field">
-            <label>Тема оформления</label>
-            <select id="set-theme" onchange="onThemePreviewChange()">
+            <label>Тема послематчевого оверлея</label>
+            <select id="set-theme">
               <option value="obsidian">Obsidian (Тёмный)</option>
               <option value="monochrome">Monochrome (Строгий)</option>
               <option value="steel">Steel (Холодный)</option>
@@ -397,195 +355,38 @@
         </div>
       </div>
 
-      <!-- Widget Gallery (resolve99 examples) -->
-      <h2 style="font-size:17px;margin:22px 0 12px;color:#f3f4f6;">Выбери отдельные оверлеи (пример на resolve99)</h2>
-      <div class="grid-3" style="margin-bottom:20px;">
-        <!-- 1. Static Dark Card -->
-        <div class="widget-card">
-          <div class="widget-stage">
-            <div class="pv-dark-card">
-              <div class="faceit-badge-slot"></div>
-              <div style="margin-right:6px;">
-                <div style="font-weight:700;font-size:15px;color:var(--p-val);">resolve99</div>
-                <div style="font-size:11px;color:var(--p-label);">2340 ELO (+52)</div>
-              </div>
-              <div class="pv-wl w">4<br/><span style="font-size:9px;color:var(--p-label);">wins</span></div>
-              <div class="pv-wl l">1<br/><span style="font-size:9px;color:var(--p-label);">loss</span></div>
-            </div>
-          </div>
-          <div class="widget-body">
-            <div class="widget-title">Static Dark Card</div>
-            <div class="widget-desc">Круг уровня, ник, текущий ELO с дельтой и счётчик побед/поражений.</div>
-            <div class="widget-actions">
-              <button class="btn-primary" onclick="copyWidgetUrl('dark_card', this)">Скопировать ссылку</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. Static Mini Pill -->
-        <div class="widget-card">
-          <div class="widget-stage">
-            <div class="pv-mini-pill">
-              <div class="faceit-badge-slot"></div>
-              <span style="font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;color:var(--p-val);">2340</span>
-            </div>
-          </div>
-          <div class="widget-body">
-            <div class="widget-title">Static Mini Pill</div>
-            <div class="widget-desc">Минималистичная пилюля в угол экрана — только круг уровня и ELO.</div>
-            <div class="widget-actions">
-              <button class="btn-primary" onclick="copyWidgetUrl('mini', this)">Скопировать ссылку</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. Compact Bar -->
-        <div class="widget-card">
-          <div class="widget-stage">
-            <div class="pv-compact">
-              <div class="faceit-badge-slot-sm"></div>
-              <span style="font-weight:700;color:var(--p-val);">resolve99</span>
-              <span style="color:var(--p-label);">2340 ELO (+52)</span>
-              <div class="pv-wl w">4</div>
-              <div class="pv-wl l">1</div>
-            </div>
-          </div>
-          <div class="widget-body">
-            <div class="widget-title">Compact Bar</div>
-            <div class="widget-desc">Узкая горизонтальная плашка в одну строку, почти не занимает место.</div>
-            <div class="widget-actions">
-              <button class="btn-primary" onclick="copyWidgetUrl('compact_bar', this)">Скопировать ссылку</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 4. Pro Sync Card -->
-        <div class="widget-card">
-          <div class="widget-stage">
-            <div class="pv-sync">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <span style="font-weight:700;color:var(--p-val);">resolve99</span>
-                <div style="display:flex;gap:3px;font-size:10px;font-weight:700;">
-                  <span style="padding:2px 5px;border-radius:4px;background:rgba(106,176,131,0.22);color:#8fd4a7;">+26</span>
-                  <span style="padding:2px 5px;border-radius:4px;background:rgba(194,89,89,0.22);color:#df8282;">-24</span>
-                  <span style="padding:2px 5px;border-radius:4px;background:rgba(106,176,131,0.22);color:#8fd4a7;">+25</span>
-                </div>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <div class="faceit-badge-slot-sm"></div>
-                  <div>
-                    <div style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:800;color:#ff6309;line-height:1;">2340</div>
-                    <div style="font-size:10px;color:var(--p-win);">↗ +52</div>
-                  </div>
-                </div>
-                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:10px;">
-                  <div><span style="color:var(--p-label);">K/D</span><br/><b>1.38</b></div>
-                  <div><span style="color:var(--p-label);">ADR</span><br/><b>92.4</b></div>
-                  <div><span style="color:var(--p-label);">HS%</span><br/><b>56%</b></div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div class="widget-body">
-            <div class="widget-title">Pro Sync Card</div>
-            <div class="widget-desc">Последние матчи, ELO, дельта и подробная статистика (K/D, ADR, HS%).</div>
-            <div class="widget-actions">
-              <button class="btn-primary" onclick="copyWidgetUrl('sync_pro', this)">Скопировать ссылку</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. Post-Match Fullscreen -->
-        <div class="widget-card">
-          <div class="widget-stage">
-            <div class="pv-post">
-              <div style="font-family:'Barlow Condensed',sans-serif;font-size:32px;font-weight:800;color:var(--p-win);line-height:0.9;">WIN</div>
-              <div style="font-size:11px;color:var(--p-val);margin-bottom:4px;">Mirage • 13 : 9</div>
-              <div class="faceit-badge-slot"></div>
-              <div style="font-size:12px;font-weight:700;color:var(--p-win);">+26 ELO</div>
-            </div>
-          </div>
-          <div class="widget-body">
-            <div class="widget-title">Итоги после матча</div>
-            <div class="widget-desc">Всплывает после конца катки: затемнение 35%, WIN/LOSS, анимация ELO и статы.</div>
-            <div class="widget-actions">
-              <button class="btn-primary" onclick="copyWidgetUrl('postmatch', this)">Скопировать ссылку</button>
-              <button onclick="sendUserTest()">Тест</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 6. Match-Start Roster -->
-        <div class="widget-card">
-          <div class="widget-stage">
-            <div class="pv-roster">
-              <div>
-                <div style="color:var(--p-win);font-weight:700;font-size:10px;margin-bottom:4px;">ВАША КОМАНДА</div>
-                <div style="color:var(--p-val);">10 · <b>resolve99</b></div>
-                <div style="color:var(--p-label);">10 · m0NESY</div>
-                <div style="color:var(--p-label);">9 · s1ren</div>
-              </div>
-              <div>
-                <div style="color:var(--p-loss);font-weight:700;font-size:10px;margin-bottom:4px;">ПРОТИВНИКИ</div>
-                <div style="color:var(--p-label);">10 · ZywOo</div>
-                <div style="color:var(--p-label);">10 · ropz</div>
-                <div style="color:var(--p-label);">9 · apEX</div>
-              </div>
-            </div>
-          </div>
-          <div class="widget-body">
-            <div class="widget-title">Составы в начале матча</div>
-            <div class="widget-desc">Показывает при старте катки ники, уровни и ELO твоей и вражеской команды.</div>
-            <div class="widget-actions">
-              <button class="btn-primary" onclick="copyWidgetUrl('roster', this)">Скопировать ссылку</button>
-              <button onclick="sendUserRosterTest()">Тест</button>
-            </div>
-          </div>
+      <!-- Custom Overlay Builder -->
+      <div class="builder-header">
+        <h2 style="font-size:18px;color:#f3f4f6;">Мои оверлеи (конструктор с предпросмотром)</h2>
+        <div class="row-inline">
+          <input id="new-overlay-name" type="text" placeholder="Название оверлея..." style="width:200px;" />
+          <button class="btn-primary" onclick="createNewOverlay()">+ Создать оверлей</button>
         </div>
       </div>
+      <div id="overlays-grid" class="builder-grid"></div>
 
-      <!-- Unified All-in-One Overlay + Real-Time Toggles + Reset Link -->
+      <!-- Unified Combo Overlay (Post-match + Roster ONLY, no persistent corner widget) -->
       <div class="card">
-        <h2>4. Единый комбо-оверлей (всё в одной ссылке) + живые тумблеры</h2>
+        <h2>4. Единый оверлей событий матча (без постоянного виджета)</h2>
         <div class="toggle-list">
           <div class="toggle-row">
             <span>Послематчевый оверлей (WIN/LOSS + круг + статы)</span>
-            <label class="switch"><input id="w-postmatch" type="checkbox" onchange="pushWidgets()" /><span class="slider"></span></label>
-          </div>
-          <div class="toggle-row">
-            <span>Постоянный мини-виджет ELO в углу экрана</span>
-            <label class="switch"><input id="w-live" type="checkbox" onchange="pushWidgets()" /><span class="slider"></span></label>
+            <div class="row-inline">
+              <button style="padding:5px 10px;font-size:12px;" onclick="sendUserTest()">Тест</button>
+              <label class="switch"><input id="w-postmatch" type="checkbox" onchange="pushWidgets()" /><span class="slider"></span></label>
+            </div>
           </div>
           <div class="toggle-row">
             <span>Составы команд в начале матча (ники + уровни)</span>
-            <label class="switch"><input id="w-roster" type="checkbox" onchange="pushWidgets()" /><span class="slider"></span></label>
-          </div>
-        </div>
-
-        <div class="grid-2" style="margin-bottom:14px;">
-          <div class="field">
-            <label>Дизайн постоянного виджета в комбо-ссылке</label>
-            <select id="w-style" onchange="pushWidgets()">
-              <option value="dark_card">Static Dark Card</option>
-              <option value="mini">Static Mini Pill</option>
-              <option value="compact_bar">Compact Bar</option>
-              <option value="sync_pro">Pro Sync Card</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Угол экрана</label>
-            <select id="w-pos" onchange="pushWidgets()">
-              <option value="top-left">Верхний левый</option>
-              <option value="top-right">Верхний правый</option>
-              <option value="bottom-left">Нижний левый</option>
-              <option value="bottom-right">Нижний правый</option>
-            </select>
+            <div class="row-inline">
+              <button style="padding:5px 10px;font-size:12px;" onclick="sendUserRosterTest()">Тест</button>
+              <label class="switch"><input id="w-roster" type="checkbox" onchange="pushWidgets()" /><span class="slider"></span></label>
+            </div>
           </div>
         </div>
 
         <div class="field">
-          <label>Единая ссылка для OBS Browser Source (1920×1080)</label>
+          <label>Ссылка для OBS Browser Source (1920×1080)</label>
           <div class="row-inline">
             <input id="obs-url" type="text" readonly />
             <button class="btn-primary" onclick="copyObsUrl()">Скопировать</button>
@@ -600,25 +401,245 @@
   <script>
     let authMode = 'login';
     let stateData = null;
+    const openSettingsIds = new Set();
 
-    function renderMiniFaceitBadges() {
+    function makeFaceitSvg(level = 10, size = 40) {
       const full = 2 * Math.PI * 41;
-      const arc = full * 0.75; // LVL 10 full horseshoe
-      const makeSvg = (size) => `
+      const arc = full * 0.75;
+      return `
         <div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
-          <svg viewBox="0 0 120 120" style="width:100%;height:100%;">
+          <svg viewBox="0 0 120 120" style="width:100%;height:100%;display:block;">
             <circle cx="60" cy="60" r="58" fill="#181a1f" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
             <g style="transform-origin:60px 60px;transform:rotate(135deg);">
               <circle cx="60" cy="60" r="41" fill="none" stroke="#2c2f36" stroke-width="11" stroke-dasharray="${(full * 0.75).toFixed(1)} ${full.toFixed(1)}"/>
               <circle cx="60" cy="60" r="41" fill="none" stroke="#fe1f00" stroke-width="11" stroke-dasharray="${arc.toFixed(1)} ${full.toFixed(1)}"/>
             </g>
           </svg>
-          <span style="position:absolute;font-size:${Math.round(size * 0.42)}px;font-weight:800;color:#fe1f00;line-height:1;">10</span>
+          <span style="position:absolute;font-size:${Math.round(size * 0.43)}px;font-weight:800;color:#fe1f00;line-height:1;">${level}</span>
         </div>`;
-      document.querySelectorAll('.faceit-badge-slot').forEach((el) => (el.innerHTML = makeSvg(38)));
-      document.querySelectorAll('.faceit-badge-slot-sm').forEach((el) => (el.innerHTML = makeSvg(28)));
     }
-    renderMiniFaceitBadges();
+
+    function renderOverlayPreviewHtml(ov) {
+      const nick = stateData?.user?.faceitNickname || 'Resolve99';
+      const st = ov.stats || {};
+      const detailed = ov.density !== 'compact';
+      const fontCls = `pv-font-${ov.font || 'chakra'}`;
+      const eloIcon = `<svg style="width:13px;height:13px;flex-shrink:0;opacity:0.85;" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,14 7,9 11,12 18,5"/><polyline points="13,5 18,5 18,10"/></svg>`;
+
+      if (ov.design === 'dark_pill') {
+        const ranks = [];
+        if (detailed && ov.showRegion) ranks.push(`<span style="display:inline-flex;align-items:center;gap:4px;"><span class="pv-eu">EU</span> #16296</span>`);
+        if (detailed && ov.showCountry) ranks.push(`<span style="display:inline-flex;align-items:center;gap:4px;"><img src="https://flagcdn.com/w40/ru.png" style="width:16px;height:12px;border-radius:2px;" alt=""/> #4656</span>`);
+        return `
+          <div class="pv-stack ${fontCls}">
+            <div class="pv-dark-pill" style="width:100%;justify-content:space-between;">
+              <div style="display:flex;align-items:center;gap:10px;">
+                ${makeFaceitSvg(10, 42)}
+                <div>
+                  <div style="font-weight:700;font-size:15px;">${nick}</div>
+                  <div style="font-size:11px;color:#8d95a3;">2796 ELO (+0)</div>
+                </div>
+              </div>
+              ${detailed ? `<div style="display:flex;gap:6px;"><div class="pv-wl-box w">0<span>wins</span></div><div class="pv-wl-box l">0<span>loss</span></div></div>` : ''}
+            </div>
+            ${ranks.length ? `<div class="pv-dark-pill" style="width:100%;justify-content:space-between;padding:5px 12px;font-size:11px;">${ranks.join('')}</div>` : ''}
+          </div>
+        `;
+      }
+
+      if (ov.design === 'minimal_bar') {
+        return `
+          <div class="pv-min-bar ${fontCls}">
+            ${makeFaceitSvg(10, 38)}
+            <span style="display:inline-flex;align-items:center;gap:4px;font-size:22px;font-weight:800;">${eloIcon} 2799</span>
+            ${detailed ? `<span style="font-size:12px;color:#8d95a3;">${nick}</span>` : ''}
+          </div>
+        `;
+      }
+
+      const cls = ov.design === 'slate_pro' ? 'pv-slate' : 'pv-clean';
+      const topStats = [];
+      if (detailed) {
+        if (st.adr) topStats.push(`<div style="text-align:center;"><div style="font-size:17px;font-weight:800;line-height:1;">93</div><div style="font-size:9px;opacity:0.65;">ADR</div></div>`);
+        if (st.avg) topStats.push(`<div style="text-align:center;"><div style="font-size:17px;font-weight:800;line-height:1;">21</div><div style="font-size:9px;opacity:0.65;">AVG</div></div>`);
+        if (st.kd) topStats.push(`<div style="text-align:center;"><div style="font-size:17px;font-weight:800;line-height:1;">1.33</div><div style="font-size:9px;opacity:0.65;">KD</div></div>`);
+        if (st.kr) topStats.push(`<div style="text-align:center;"><div style="font-size:17px;font-weight:800;line-height:1;">0.89</div><div style="font-size:9px;opacity:0.65;">KR</div></div>`);
+      }
+      const bot = [];
+      if (detailed) {
+        if (st.hs) bot.push(`<span>HS: 49.3%</span>`);
+        if (ov.showRegion) bot.push(`<span style="display:inline-flex;align-items:center;gap:4px;"><span class="pv-eu">EU</span> #16296</span>`);
+        if (ov.showCountry) bot.push(`<span>🇷🇺 #4656</span>`);
+        if (st.wl) bot.push(`<span><b style="color:#2d8a4e;">W W W</b> <b style="color:#c24141;">L L</b></span>`);
+      }
+
+      return `
+        <div class="pv-stack ${cls} ${fontCls}">
+          <div class="pv-top">
+            <div style="display:flex;align-items:center;gap:10px;">
+              ${makeFaceitSvg(10, 40)}
+              <div>
+                <div style="font-size:11px;font-weight:700;opacity:0.75;">${nick}</div>
+                <div style="display:inline-flex;align-items:center;gap:4px;font-size:20px;font-weight:800;line-height:1;">${eloIcon}<span>2799</span></div>
+              </div>
+            </div>
+            ${topStats.length ? `<div style="display:flex;gap:12px;padding-left:4px;">${topStats.join('')}</div>` : ''}
+          </div>
+          ${bot.length ? `<div class="pv-bottom">${bot.join(' <span style="opacity:0.25;">|</span> ')}</div>` : ''}
+        </div>
+      `;
+    }
+
+    function renderCustomOverlays() {
+      const grid = document.getElementById('overlays-grid');
+      const list = stateData?.user?.customOverlays || [];
+      grid.innerHTML = list
+        .map((ov) => {
+          const isOpen = openSettingsIds.has(ov.id);
+          const st = ov.stats || {};
+          return `
+            <div class="ov-card">
+              <div class="ov-card-head">
+                <span class="ov-name">${ov.name}</span>
+                <div class="row-inline">
+                  <button style="padding:6px 10px;font-size:12px;" onclick="toggleSettings('${ov.id}')">⚙ Настроить</button>
+                  <button class="btn-danger" style="padding:6px 10px;font-size:12px;" onclick="deleteOverlay('${ov.id}')">Удалить</button>
+                </div>
+              </div>
+              <div class="ov-stage">${renderOverlayPreviewHtml(ov)}</div>
+              <div class="ov-card-foot">
+                <span style="font-size:11px;color:#8d95a3;">Дизайн: ${ov.design} · ${ov.density === 'compact' ? 'Укороченный' : 'Детальный'}</span>
+                <button class="btn-primary" style="padding:7px 12px;font-size:12px;" onclick="copyCustomOverlayUrl('${ov.id}', this)">Скопировать ссылку</button>
+              </div>
+              <div class="ov-settings ${isOpen ? '' : 'hidden'}">
+                <div class="grid-2" style="margin-bottom:10px;">
+                  <div class="field">
+                    <label>Дизайн</label>
+                    <select onchange="updateOverlay('${ov.id}', { design: this.value })">
+                      <option value="clean_white" ${ov.design === 'clean_white' ? 'selected' : ''}>Clean White (Белый, как на скрине)</option>
+                      <option value="dark_pill" ${ov.design === 'dark_pill' ? 'selected' : ''}>Dark Matte (Тёмная капсула)</option>
+                      <option value="slate_pro" ${ov.design === 'slate_pro' ? 'selected' : ''}>Slate Pro (Тёмный детальный)</option>
+                      <option value="minimal_bar" ${ov.design === 'minimal_bar' ? 'selected' : ''}>Compact Minimal (Только ELO)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Формат</label>
+                    <select onchange="updateOverlay('${ov.id}', { density: this.value })">
+                      <option value="detailed" ${ov.density === 'detailed' ? 'selected' : ''}>Детальный (со статами)</option>
+                      <option value="compact" ${ov.density === 'compact' ? 'selected' : ''}>Укороченный (только круг и ELO)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid-2" style="margin-bottom:10px;">
+                  <div class="field">
+                    <label>Шрифт (CS-стиль)</label>
+                    <select onchange="updateOverlay('${ov.id}', { font: this.value })">
+                      <option value="chakra" ${(!ov.font || ov.font === 'chakra') ? 'selected' : ''}>Chakra Petch (Тактический)</option>
+                      <option value="rajdhani" ${ov.font === 'rajdhani' ? 'selected' : ''}>Rajdhani (CS2 HUD)</option>
+                      <option value="oxanium" ${ov.font === 'oxanium' ? 'selected' : ''}>Oxanium (Геометрический)</option>
+                      <option value="barlow" ${ov.font === 'barlow' ? 'selected' : ''}>Barlow Condensed (ESL / BLAST)</option>
+                      <option value="teko" ${ov.font === 'teko' ? 'selected' : ''}>Teko (Турнирный крупный)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Угол экрана в OBS</label>
+                    <select onchange="updateOverlay('${ov.id}', { position: this.value })">
+                      <option value="top-left" ${ov.position === 'top-left' ? 'selected' : ''}>Верхний левый</option>
+                      <option value="top-right" ${ov.position === 'top-right' ? 'selected' : ''}>Верхний правый</option>
+                      <option value="bottom-left" ${ov.position === 'bottom-left' ? 'selected' : ''}>Нижний левый</option>
+                      <option value="bottom-right" ${ov.position === 'bottom-right' ? 'selected' : ''}>Нижний правый</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Отображаемые статы</label>
+                  <div class="stat-chips">
+                    <label class="stat-chip"><input type="checkbox" ${st.adr ? 'checked' : ''} onchange="updateOverlayStat('${ov.id}', 'adr', this.checked)" /> ADR</label>
+                    <label class="stat-chip"><input type="checkbox" ${st.avg ? 'checked' : ''} onchange="updateOverlayStat('${ov.id}', 'avg', this.checked)" /> AVG</label>
+                    <label class="stat-chip"><input type="checkbox" ${st.kd ? 'checked' : ''} onchange="updateOverlayStat('${ov.id}', 'kd', this.checked)" /> K/D</label>
+                    <label class="stat-chip"><input type="checkbox" ${st.kr ? 'checked' : ''} onchange="updateOverlayStat('${ov.id}', 'kr', this.checked)" /> K/R</label>
+                    <label class="stat-chip"><input type="checkbox" ${st.hs ? 'checked' : ''} onchange="updateOverlayStat('${ov.id}', 'hs', this.checked)" /> HS%</label>
+                    <label class="stat-chip"><input type="checkbox" ${st.wl ? 'checked' : ''} onchange="updateOverlayStat('${ov.id}', 'wl', this.checked)" /> W/L серия</label>
+                  </div>
+                </div>
+                <div class="toggle-list" style="margin-bottom:0;">
+                  <div class="toggle-row">
+                    <span>Показывать флаг страны и место</span>
+                    <label class="switch"><input type="checkbox" ${ov.showCountry ? 'checked' : ''} onchange="updateOverlay('${ov.id}', { showCountry: this.checked })" /><span class="slider"></span></label>
+                  </div>
+                  <div class="toggle-row">
+                    <span>Показывать место по Европе / региону</span>
+                    <label class="switch"><input type="checkbox" ${ov.showRegion ? 'checked' : ''} onchange="updateOverlay('${ov.id}', { showRegion: this.checked })" /><span class="slider"></span></label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function toggleSettings(id) {
+      if (openSettingsIds.has(id)) openSettingsIds.delete(id);
+      else openSettingsIds.add(id);
+      renderCustomOverlays();
+    }
+
+    async function createNewOverlay() {
+      const input = document.getElementById('new-overlay-name');
+      const name = input.value.trim() || `Мой оверлей ${(stateData?.user?.customOverlays?.length || 0) + 1}`;
+      const res = await fetch('/api/me/overlays', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        input.value = '';
+        stateData.user.customOverlays = data.customOverlays;
+        openSettingsIds.add(data.overlay.id);
+        renderCustomOverlays();
+      }
+    }
+
+    async function updateOverlay(id, patch) {
+      const res = await fetch(`/api/me/overlays/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        stateData.user.customOverlays = data.customOverlays;
+        renderCustomOverlays();
+      }
+    }
+
+    async function updateOverlayStat(id, key, val) {
+      const ov = (stateData?.user?.customOverlays || []).find((o) => o.id === id);
+      if (!ov) return;
+      const stats = { ...(ov.stats || {}), [key]: val };
+      await updateOverlay(id, { stats });
+    }
+
+    async function deleteOverlay(id) {
+      const res = await fetch(`/api/me/overlays/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.ok) {
+        stateData.user.customOverlays = data.customOverlays;
+        renderCustomOverlays();
+      }
+    }
+
+    function copyCustomOverlayUrl(id, btn) {
+      if (!stateData?.user) return;
+      const u = stateData.user;
+      const url = `${stateData.baseUrl}/?key=${u.overlayKey}&overlay=${encodeURIComponent(id)}`;
+      navigator.clipboard?.writeText(url);
+      const old = btn.textContent;
+      btn.textContent = 'Скопировано!';
+      setTimeout(() => (btn.textContent = old), 1500);
+    }
 
     function switchAuthTab(mode) {
       authMode = mode;
@@ -635,7 +656,6 @@
       const msg = document.getElementById('auth-msg');
       msg.className = 'msg';
       msg.textContent = 'Подождите...';
-
       const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
       const res = await fetch(endpoint, {
         method: 'POST',
@@ -676,11 +696,6 @@
       await loadMe();
     }
 
-    function onThemePreviewChange() {
-      const theme = document.getElementById('set-theme').value;
-      document.documentElement.setAttribute('data-preview-theme', theme);
-    }
-
     async function saveSettings() {
       const faceitNickname = document.getElementById('set-faceit').value.trim();
       const theme = document.getElementById('set-theme').value;
@@ -718,29 +733,14 @@
     }
 
     async function pushWidgets() {
-      const widgets = {
-        postMatch: document.getElementById('w-postmatch').checked,
-        liveWidget: document.getElementById('w-live').checked,
-        matchRoster: document.getElementById('w-roster').checked,
-        liveStyle: document.getElementById('w-style').value,
-        livePosition: document.getElementById('w-pos').value,
-      };
       await fetch('/api/me/widgets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(widgets),
+        body: JSON.stringify({
+          postMatch: document.getElementById('w-postmatch').checked,
+          matchRoster: document.getElementById('w-roster').checked,
+        }),
       });
-    }
-
-    function copyWidgetUrl(widgetName, btn) {
-      if (!stateData?.user) return;
-      const u = stateData.user;
-      const theme = document.getElementById('set-theme').value || u.theme || 'obsidian';
-      const url = `${stateData.baseUrl}/?key=${u.overlayKey}&widget=${widgetName}&theme=${theme}`;
-      navigator.clipboard?.writeText(url);
-      const old = btn.textContent;
-      btn.textContent = 'Скопировано!';
-      setTimeout(() => (btn.textContent = old), 1500);
     }
 
     function copyObsUrl() {
@@ -777,7 +777,6 @@
       const u = data.user;
       document.getElementById('user-badge').textContent = `Аккаунт: ${u.username}`;
 
-      // Telegram
       document.getElementById('tg-unlinked').classList.toggle('hidden', u.telegramVerified);
       document.getElementById('tg-linked').classList.toggle('hidden', !u.telegramVerified);
       if (u.telegramVerified) {
@@ -793,7 +792,6 @@
         document.getElementById('tg-hint').textContent = 'Укажи telegramBotUsername и telegramBotToken в настройках сервера';
       }
 
-      // Subscription
       const pill = document.getElementById('sub-pill');
       const expiryEl = document.getElementById('sub-expiry');
       if (u.subscription.active) {
@@ -812,20 +810,16 @@
         expiryEl.textContent = '';
       }
 
-      // Settings & Theme preview
       document.getElementById('set-faceit').value = u.faceitNickname || '';
       document.getElementById('set-theme').value = u.theme || 'obsidian';
-      document.documentElement.setAttribute('data-preview-theme', u.theme || 'obsidian');
       document.getElementById('obs-url').value =
         `${data.baseUrl}/?key=${u.overlayKey}&theme=${u.theme || 'obsidian'}`;
 
       if (u.widgets) {
         document.getElementById('w-postmatch').checked = Boolean(u.widgets.postMatch);
-        document.getElementById('w-live').checked = Boolean(u.widgets.liveWidget);
         document.getElementById('w-roster').checked = Boolean(u.widgets.matchRoster);
-        document.getElementById('w-style').value = u.widgets.liveStyle || 'dark_card';
-        document.getElementById('w-pos').value = u.widgets.livePosition || 'top-left';
       }
+      renderCustomOverlays();
     }
 
     async function loadMe() {

@@ -140,12 +140,15 @@ body {
 
 .lw-wl-box {
   min-width: 48px;
-  padding: 6px 8px;
+  height: 44px;
+  padding: 4px 8px;
   border-radius: 8px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  gap: 2px;
 }
 
 .lw-wl-box.win {
@@ -167,8 +170,8 @@ body {
 
 .lw-wl-lbl {
   font-size: 10px;
+  line-height: 1;
   color: var(--label-color);
-  margin-top: 2px;
 }
 
 /* Style 3: Compact Bar */
@@ -313,6 +316,189 @@ body {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+
+/* ========================
+   CUSTOM OVERLAY DESIGNS
+   ======================== */
+.font-chakra { font-family: 'Chakra Petch', 'Segoe UI', sans-serif; }
+.font-rajdhani { font-family: 'Rajdhani', 'Segoe UI', sans-serif; }
+.font-oxanium { font-family: 'Oxanium', 'Segoe UI', sans-serif; }
+.font-barlow { font-family: 'Barlow Condensed', 'Segoe UI', sans-serif; }
+.font-teko { font-family: 'Teko', 'Segoe UI', sans-serif; }
+
+.co-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.co-elo-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+}
+
+.co-elo-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  opacity: 0.88;
+}
+
+/* Design 1: Clean White (Slate Pro radius + matched top/bottom width) */
+.co-clean-white .co-top {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 18px 10px 12px;
+  border-radius: 14px;
+  background: #f5f6f8;
+  color: #16181d;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+.co-clean-white .co-nick {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4b5563;
+  line-height: 1.1;
+}
+
+.co-clean-white .co-elo {
+  font-size: 22px;
+  font-weight: 800;
+  color: #111318;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.co-clean-white .co-stats {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-left: 6px;
+}
+
+.co-clean-white .co-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.co-clean-white .co-stat-val {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1;
+  color: #111318;
+  font-variant-numeric: tabular-nums;
+}
+
+.co-clean-white .co-stat-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  color: #6b7280;
+  margin-top: 2px;
+  letter-spacing: 0.04em;
+}
+
+.co-clean-white .co-bottom {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: #f5f6f8;
+  color: #272b33;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.co-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(0, 0, 0, 0.14);
+}
+
+/* Design 2: Slate Pro (dark matte variant, matched width) */
+.co-slate-pro .co-top {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 18px 10px 12px;
+  border-radius: 14px;
+  background: rgba(16, 19, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #f3f4f6;
+}
+
+.co-slate-pro .co-nick { font-size: 13px; font-weight: 700; color: #9ca3af; line-height: 1.1; }
+.co-slate-pro .co-elo { font-size: 22px; font-weight: 800; color: #ffffff; line-height: 1; font-variant-numeric: tabular-nums; }
+.co-slate-pro .co-stats { display: flex; align-items: center; gap: 18px; padding-left: 6px; }
+.co-slate-pro .co-stat { display: flex; flex-direction: column; align-items: center; }
+.co-slate-pro .co-stat-val { font-size: 20px; font-weight: 800; line-height: 1; color: #ffffff; font-variant-numeric: tabular-nums; }
+.co-slate-pro .co-stat-lbl { font-size: 10px; font-weight: 700; color: #8d95a3; margin-top: 2px; }
+.co-slate-pro .co-bottom {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(16, 19, 26, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e5e7eb;
+  font-size: 12px;
+  font-weight: 700;
+}
+.co-slate-pro .co-sep { background: rgba(255, 255, 255, 0.14); }
+
+.co-rank-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.co-flag {
+  width: 18px;
+  height: 13px;
+  border-radius: 2px;
+  object-fit: cover;
+  display: inline-block;
+}
+
+.co-eu-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.co-wl-strip {
+  display: inline-flex;
+  gap: 5px;
+  letter-spacing: 0.04em;
+}
+.co-wl-w { color: #2d8a4e; font-weight: 800; }
+.co-wl-l { color: #c24141; font-weight: 800; }
+.co-slate-pro .co-wl-w { color: #6ab083; }
+.co-slate-pro .co-wl-l { color: #c25959; }
 
 /* ========================
    2. MATCH-START ROSTER OVERLAY

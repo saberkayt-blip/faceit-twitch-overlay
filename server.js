@@ -162,6 +162,11 @@ function getEmptyLiveStats(nickname) {
     wins: 0,
     losses: 0,
     recent: [],
+    recentWL: [],
+    countryCode: '',
+    region: 'EU',
+    regionRank: null,
+    countryRank: null,
     kd: '—',
     kr: '—',
     adr: '—',
@@ -186,6 +191,8 @@ async function fetchRealLiveStats(nickname, sessionObj = {}) {
     );
     const cs2 = player.games?.cs2;
     base.nickname = player.nickname || nickname;
+    base.countryCode = String(player.country || '').toLowerCase();
+    base.region = String(cs2?.region || 'EU').toUpperCase();
 
     if (!cs2 || !cs2.skill_level || Number(cs2.skill_level) <= 0) {
       base.unranked = true;
@@ -198,16 +205,55 @@ async function fetchRealLiveStats(nickname, sessionObj = {}) {
     }
 
     if (player.player_id) {
-      try {
-        const stats = await faceitFetch(`/players/${player.player_id}/stats/cs2`);
-        const lt = stats.lifetime || {};
+      const [statsRes, regRes, ctryRes] = await Promise.allSettled([
+        faceitFetch(`/players/${player.player_id}/stats/cs2`),
+        faceitFetch(`/rankings/games/cs2/regions/${encodeURIComponent(base.region)}/players/${player.player_id}?limit=1`),
+        base.countryCode
+          ? faceitFetch(`/rankings/games/cs2/regions/${encodeURIComponent(base.region)}/players/${player.player_id}?country=${encodeURIComponent(base.countryCode)}&limit=1`)
+          : Promise.resolve(null),
+      ]);
+
+      if (statsRes.status === 'fulfilled' && statsRes.value) {
+        const lt = statsRes.value.lifetime || {};
         if (lt['Average K/D Ratio']) base.kd = String(lt['Average K/D Ratio']);
+        if (lt['Average K/R Ratio']) base.kr = String(lt['Average K/R Ratio']);
         if (lt['Average Headshots %']) base.hsPercent = `${lt['Average Headshots %']}%`;
         if (lt['Win Rate %']) base.winRate = `${lt['Win Rate %']}%`;
         if (lt['ADR']) base.adr = String(lt['ADR']);
         if (lt['Average Kills']) base.avgKills = String(lt['Average Kills']);
-      } catch {
-        // Player may have 0 CS2 stats yet during calibration
+        if (Array.isArray(lt['Recent Results'])) {
+          base.recentWL = lt['Recent Results'].slice(0, 5).map((r) => (String(r) === '1' ? 'W' : 'L'));
+        }
+
+        // Compute AVG / KR / ADR from map segments if lifetime omits them
+        const segs = Array.isArray(statsRes.value.segments) ? statsRes.value.segments : [];
+        if (segs.length && (base.avgKills === '—' || base.kr === '—' || base.adr === '—')) {
+          let totalM = 0;
+          let sumKills = 0;
+          let sumKr = 0;
+          let sumAdr = 0;
+          for (const seg of segs) {
+            const st = seg.stats || {};
+            const m = Number(st.Matches || 0);
+            if (!m) continue;
+            totalM += m;
+            if (st['Average Kills']) sumKills += Number(st['Average Kills']) * m;
+            if (st['Average K/R Ratio']) sumKr += Number(st['Average K/R Ratio']) * m;
+            if (st.ADR) sumAdr += Number(st.ADR) * m;
+          }
+          if (totalM > 0) {
+            if (base.avgKills === '—' && sumKills > 0) base.avgKills = String(Math.round(sumKills / totalM));
+            if (base.kr === '—' && sumKr > 0) base.kr = (sumKr / totalM).toFixed(2);
+            if (base.adr === '—' && sumAdr > 0) base.adr = (sumAdr / totalM).toFixed(1);
+          }
+        }
+      }
+
+      if (regRes.status === 'fulfilled' && regRes.value?.position) {
+        base.regionRank = Number(regRes.value.position);
+      }
+      if (ctryRes.status === 'fulfilled' && ctryRes.value?.position) {
+        base.countryRank = Number(ctryRes.value.position);
       }
     }
   } catch (err) {
@@ -588,6 +634,9 @@ const server = http.createServer(async (req, res) => {
     const initNick = initUser ? initUser.faceitNickname || initUser.username : config.faceitNickname;
 
     res.write(`event: widgets_config\ndata: ${JSON.stringify(initWidgets)}\n\n`);
+    if (initUser) {
+      res.write(`event: custom_overlays\ndata: ${JSON.stringify(db.ensureUserOverlays(initUser))}\n\n`);
+    }
     res.write(`event: live_stats\ndata: ${JSON.stringify(getEmptyLiveStats(initNick))}\n\n`);
 
     fetchRealLiveStats(initNick, initUser ? initUser.faceitState : state).then((realStats) => {
@@ -974,6 +1023,83 @@ const server = http.createServer(async (req, res) => {
       }
     }
     sendJson(res, 200, { ok: true, user: db.sanitizeUser(user) });
+    return;
+  }
+
+  if (req.method === 'POST' && reqUrl.pathname === '/api/me/overlays') {
+    const cookies = parseCookies(req);
+    const user = db.getUserBySession(cookies.fc_session);
+    if (!user) {
+      sendJson(res, 401, { ok: false, error: 'Требуется вход' });
+      return;
+    }
+    try {
+      const body = await readJsonBody(req);
+      const list = db.ensureUserOverlays(user);
+      const item = db.defaultCustomOverlay(String(body.name || `Оверлей ${list.length + 1}`).trim() || 'Мой оверлей');
+      if (body.design) item.design = body.design;
+      if (body.density) item.density = body.density;
+      list.push(item);
+      db.saveDb();
+      broadcast('custom_overlays', list, user.overlayKey);
+      sendJson(res, 200, { ok: true, overlay: item, customOverlays: list });
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'Bad Request' });
+    }
+    return;
+  }
+
+  if (req.method === 'PUT' && reqUrl.pathname.startsWith('/api/me/overlays/')) {
+    const cookies = parseCookies(req);
+    const user = db.getUserBySession(cookies.fc_session);
+    if (!user) {
+      sendJson(res, 401, { ok: false, error: 'Требуется вход' });
+      return;
+    }
+    const id = reqUrl.pathname.slice('/api/me/overlays/'.length);
+    const list = db.ensureUserOverlays(user);
+    const target = list.find((o) => o.id === id);
+    if (!target) {
+      sendJson(res, 404, { ok: false, error: 'Оверлей не найден' });
+      return;
+    }
+    try {
+      const body = await readJsonBody(req);
+      if (body.name !== undefined) target.name = String(body.name).trim() || target.name;
+      if (body.design !== undefined) target.design = body.design;
+      if (body.density !== undefined) target.density = body.density;
+      if (body.font !== undefined) target.font = body.font;
+      if (body.position !== undefined) target.position = body.position;
+      if (body.showCountry !== undefined) target.showCountry = Boolean(body.showCountry);
+      if (body.showRegion !== undefined) target.showRegion = Boolean(body.showRegion);
+      if (body.stats && typeof body.stats === 'object') {
+        target.stats = { ...target.stats, ...body.stats };
+      }
+      db.saveDb();
+      broadcast('custom_overlays', list, user.overlayKey);
+      sendJson(res, 200, { ok: true, overlay: target, customOverlays: list });
+    } catch {
+      sendJson(res, 400, { ok: false, error: 'Bad Request' });
+    }
+    return;
+  }
+
+  if (req.method === 'DELETE' && reqUrl.pathname.startsWith('/api/me/overlays/')) {
+    const cookies = parseCookies(req);
+    const user = db.getUserBySession(cookies.fc_session);
+    if (!user) {
+      sendJson(res, 401, { ok: false, error: 'Требуется вход' });
+      return;
+    }
+    const id = reqUrl.pathname.slice('/api/me/overlays/'.length);
+    const list = db.ensureUserOverlays(user);
+    const idx = list.findIndex((o) => o.id === id);
+    if (idx !== -1) {
+      list.splice(idx, 1);
+      db.saveDb();
+      broadcast('custom_overlays', list, user.overlayKey);
+    }
+    sendJson(res, 200, { ok: true, customOverlays: list });
     return;
   }
 

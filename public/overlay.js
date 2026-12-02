@@ -24,11 +24,9 @@
 
   let widgetsConfig = {
     postMatch: true,
-    liveWidget: false,
-    liveStyle: 'dark_card',
-    livePosition: 'top-left',
     matchRoster: true,
   };
+  let customOverlaysList = [];
   let latestLiveStats = {
     nickname: 'Player',
     unranked: false,
@@ -38,6 +36,11 @@
     wins: 0,
     losses: 0,
     recent: [],
+    recentWL: [],
+    countryCode: '',
+    region: 'EU',
+    regionRank: null,
+    countryRank: null,
     kd: '—',
     kr: '—',
     adr: '—',
@@ -59,12 +62,12 @@
   }
 
   function buildFaceitMiniSvg(level, size = 38, unranked = false) {
-    const fontSize = Math.round(size * 0.42);
+    const fontSize = Math.round(size * 0.43);
     if (unranked || !level || level <= 0) {
       const full = 2 * Math.PI * 41;
       return `
         <div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
-          <svg viewBox="0 0 120 120" style="width:100%;height:100%;">
+          <svg viewBox="0 0 120 120" style="width:100%;height:100%;display:block;">
             <circle cx="60" cy="60" r="58" fill="#181a1f" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
             <g style="transform-origin:60px 60px;transform:rotate(135deg);">
               <circle cx="60" cy="60" r="41" fill="none" stroke="#2c2f36" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${(full * 0.75).toFixed(1)} ${full.toFixed(1)}"/>
@@ -81,7 +84,7 @@
     const arc = full * 0.75 * info.arcRatio;
     return `
       <div style="position:relative;width:${size}px;height:${size}px;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">
-        <svg viewBox="0 0 120 120" style="width:100%;height:100%;">
+        <svg viewBox="0 0 120 120" style="width:100%;height:100%;display:block;">
           <circle cx="60" cy="60" r="58" fill="#181a1f" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
           <g style="transform-origin:60px 60px;transform:rotate(135deg);">
             <circle cx="60" cy="60" r="41" fill="none" stroke="#2c2f36" stroke-width="11" stroke-linecap="butt" stroke-dasharray="${(full * 0.75).toFixed(1)} ${full.toFixed(1)}"/>
@@ -94,7 +97,19 @@
   }
 
   function renderLiveWidget() {
-    if (!widgetsConfig.liveWidget) {
+    const params = new URLSearchParams(window.location.search);
+    const customId = params.get('overlay');
+    const legacyWidget = params.get('widget');
+
+    // Combo overlay (no &overlay= and no &widget=) does NOT render a persistent corner widget
+    if (!customId && !legacyWidget) {
+      liveWidgetEl.classList.add('hidden');
+      liveWidgetEl.setAttribute('aria-hidden', 'true');
+      return;
+    }
+
+    const customCfg = customId ? customOverlaysList.find((o) => o.id === customId) : null;
+    if (customId && !customCfg) {
       liveWidgetEl.classList.add('hidden');
       liveWidgetEl.setAttribute('aria-hidden', 'true');
       return;
@@ -103,90 +118,122 @@
     const s = latestLiveStats;
     const isUnranked = Boolean(s.unranked || s.elo === null);
     const lvlInfo = isUnranked ? { level: 0 } : window.FaceitLevels.getLevelInfo(s.elo);
-    const eloDisplay = isUnranked ? 'Калибровка' : `${s.elo} ELO`;
+    const eloDisplay = isUnranked ? 'Калибровка' : `${s.elo}`;
     const signDelta = s.sessionDelta >= 0 ? `+${s.sessionDelta}` : String(s.sessionDelta);
-    const posClass = `pos-${widgetsConfig.livePosition || 'top-left'}`;
-    const style = widgetsConfig.liveStyle || 'dark_card';
 
-    liveWidgetEl.className = `live-widget ${posClass} style-${style}`;
+    const cfg = customCfg || {
+      design: legacyWidget === 'mini' ? 'minimal_bar' : legacyWidget === 'dark_card' ? 'dark_pill' : 'slate_pro',
+      density: legacyWidget === 'mini' ? 'compact' : 'detailed',
+      font: 'chakra',
+      position: 'top-left',
+      stats: { adr: true, avg: true, kd: true, kr: true, hs: true, wl: true },
+      showCountry: true,
+      showRegion: true,
+    };
+
+    const eloTrendSvg = `<svg class="co-elo-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2,14 7,9 11,12 18,5"/><polyline points="13,5 18,5 18,10"/></svg>`;
+
+    const posClass = `pos-${cfg.position || 'top-left'}`;
+    const fontClass = `font-${cfg.font || 'chakra'}`;
+    liveWidgetEl.className = `live-widget ${posClass} ${fontClass}`;
     liveWidgetEl.setAttribute('aria-hidden', 'false');
 
-    if (style === 'mini') {
+    // Design: Dark Pill (reference #1)
+    if (cfg.design === 'dark_pill') {
+      const rankRow = [];
+      if (cfg.density === 'detailed' && cfg.showRegion && s.regionRank) {
+        rankRow.push(`<span class="co-rank-item"><span class="co-eu-badge">${escapeHtml(s.region || 'EU')}</span> #${s.regionRank}</span>`);
+      }
+      if (cfg.density === 'detailed' && cfg.showCountry && s.countryCode) {
+        rankRow.push(`<span class="co-rank-item"><img class="co-flag" src="https://flagcdn.com/w40/${escapeHtml(s.countryCode)}.png" alt="" /> ${s.countryRank ? `#${s.countryRank}` : s.countryCode.toUpperCase()}</span>`);
+      }
       liveWidgetEl.innerHTML = `
-        <div class="lw-mini">
-          ${buildFaceitMiniSvg(lvlInfo.level, 46, isUnranked)}
-          <span class="lw-mini-elo">${isUnranked ? '—' : s.elo}</span>
-        </div>
-      `;
-    } else if (style === 'compact_bar') {
-      liveWidgetEl.innerHTML = `
-        <div class="lw-compact">
-          ${buildFaceitMiniSvg(lvlInfo.level, 32, isUnranked)}
-          <span class="lw-compact-nick">${escapeHtml(s.nickname)}</span>
-          <span class="lw-compact-elo">${eloDisplay} (${signDelta})</span>
-          <div class="lw-wl-boxes">
-            <div class="lw-wl-mini win">${s.wins}</div>
-            <div class="lw-wl-mini loss">${s.losses}</div>
-          </div>
-        </div>
-      `;
-    } else if (style === 'sync_pro') {
-      const chips = (s.recent || []).length
-        ? s.recent
-            .slice(0, 5)
-            .map(
-              (r) =>
-                `<span class="lw-chip ${r.win ? 'win' : 'loss'}">${r.delta >= 0 ? '+' : ''}${r.delta}</span>`
-            )
-            .join('')
-        : `<span style="font-size:11px;color:var(--label-color);">Нет матчей в сессии</span>`;
-      liveWidgetEl.innerHTML = `
-        <div class="lw-sync">
-          <div class="lw-sync-top">
-            <span class="lw-sync-nick">${escapeHtml(s.nickname)}</span>
-            <div class="lw-sync-recent">${chips}</div>
-          </div>
-          <div class="lw-sync-bottom">
-            <div class="lw-sync-elo-col">
-              ${buildFaceitMiniSvg(lvlInfo.level, 42, isUnranked)}
-              <div>
-                <div class="lw-sync-elo-num">${isUnranked ? '—' : s.elo}</div>
-                <div class="lw-sync-delta">↗ ${signDelta}</div>
+        <div class="co-stack">
+          <div class="lw-dark-card" style="width:100%;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${buildFaceitMiniSvg(lvlInfo.level, 46, isUnranked)}
+              <div class="lw-dc-info">
+                <span class="lw-dc-nick">${escapeHtml(s.nickname)}</span>
+                <span class="lw-dc-elo">${isUnranked ? 'Калибровка' : `${s.elo} ELO (${signDelta})`}</span>
               </div>
             </div>
-            <div class="lw-sync-stats">
-              <div><div class="lw-sync-stat-lbl">K/D</div><div class="lw-sync-stat-val">${s.kd}</div></div>
-              <div><div class="lw-sync-stat-lbl">K/R</div><div class="lw-sync-stat-val">${s.kr}</div></div>
-              <div><div class="lw-sync-stat-lbl">ADR</div><div class="lw-sync-stat-val">${s.adr}</div></div>
-              <div><div class="lw-sync-stat-lbl">AVG</div><div class="lw-sync-stat-val">${s.avgKills}</div></div>
-              <div><div class="lw-sync-stat-lbl">HS%</div><div class="lw-sync-stat-val">${s.hsPercent}</div></div>
-              <div><div class="lw-sync-stat-lbl">WIN%</div><div class="lw-sync-stat-val">${s.winRate}</div></div>
-            </div>
+            ${
+              cfg.density === 'detailed'
+                ? `<div class="lw-wl-boxes">
+                    <div class="lw-wl-box win"><span class="lw-wl-num">${s.wins}</span><span class="lw-wl-lbl">wins</span></div>
+                    <div class="lw-wl-box loss"><span class="lw-wl-num">${s.losses}</span><span class="lw-wl-lbl">losses</span></div>
+                  </div>`
+                : ''
+            }
           </div>
+          ${rankRow.length ? `<div class="lw-compact" style="width:100%;justify-content:space-between;font-size:12px;">${rankRow.join('')}</div>` : ''}
         </div>
       `;
-    } else {
-      // Default: dark_card
-      liveWidgetEl.innerHTML = `
-        <div class="lw-dark-card">
-          ${buildFaceitMiniSvg(lvlInfo.level, 46, isUnranked)}
-          <div class="lw-dc-info">
-            <span class="lw-dc-nick">${escapeHtml(s.nickname)}</span>
-            <span class="lw-dc-elo">${eloDisplay} (${signDelta})</span>
-          </div>
-          <div class="lw-wl-boxes">
-            <div class="lw-wl-box win">
-              <span class="lw-wl-num">${s.wins}</span>
-              <span class="lw-wl-lbl">wins</span>
-            </div>
-            <div class="lw-wl-box loss">
-              <span class="lw-wl-num">${s.losses}</span>
-              <span class="lw-wl-lbl">losses</span>
-            </div>
-          </div>
-        </div>
-      `;
+      return;
     }
+
+    // Design: Minimal Bar
+    if (cfg.design === 'minimal_bar') {
+      liveWidgetEl.innerHTML = `
+        <div class="lw-mini">
+          ${buildFaceitMiniSvg(lvlInfo.level, 44, isUnranked)}
+          <span class="lw-mini-elo">${isUnranked ? '—' : s.elo}</span>
+          ${cfg.density === 'detailed' ? `<span style="font-size:13px;font-weight:700;color:var(--label-color);">${escapeHtml(s.nickname)}</span>` : ''}
+        </div>
+      `;
+      return;
+    }
+
+    // Design: Clean White (reference #3) or Slate Pro
+    const designClass = cfg.design === 'slate_pro' ? 'co-slate-pro' : 'co-clean-white';
+    const st = cfg.stats || {};
+    const statItems = [];
+    if (cfg.density === 'detailed') {
+      if (st.adr) statItems.push(`<div class="co-stat"><span class="co-stat-val">${escapeHtml(s.adr)}</span><span class="co-stat-lbl">ADR</span></div>`);
+      if (st.avg) statItems.push(`<div class="co-stat"><span class="co-stat-val">${escapeHtml(s.avgKills)}</span><span class="co-stat-lbl">AVG</span></div>`);
+      if (st.kd) statItems.push(`<div class="co-stat"><span class="co-stat-val">${escapeHtml(s.kd)}</span><span class="co-stat-lbl">KD</span></div>`);
+      if (st.kr) statItems.push(`<div class="co-stat"><span class="co-stat-val">${escapeHtml(s.kr)}</span><span class="co-stat-lbl">KR</span></div>`);
+    }
+
+    const bottomParts = [];
+    if (cfg.density === 'detailed') {
+      if (st.hs) bottomParts.push(`<span>HS: ${escapeHtml(s.hsPercent)}</span>`);
+      if (cfg.showRegion && s.regionRank) {
+        bottomParts.push(`<span class="co-rank-item"><span class="co-eu-badge">${escapeHtml(s.region || 'EU')}</span> #${s.regionRank}</span>`);
+      }
+      if (cfg.showCountry && s.countryCode) {
+        bottomParts.push(`<span class="co-rank-item"><img class="co-flag" src="https://flagcdn.com/w40/${escapeHtml(s.countryCode)}.png" alt="" /> ${s.countryRank ? `#${s.countryRank}` : s.countryCode.toUpperCase()}</span>`);
+      }
+      if (st.wl) {
+        const wlList = (s.recentWL && s.recentWL.length ? s.recentWL : ['W', 'W', 'W', 'L', 'L'])
+          .map((x) => `<span class="${x === 'W' ? 'co-wl-w' : 'co-wl-l'}">${x}</span>`)
+          .join('');
+        bottomParts.push(`<span class="co-wl-strip">${wlList}</span>`);
+      }
+    }
+
+    liveWidgetEl.innerHTML = `
+      <div class="co-stack ${designClass}">
+        <div class="co-top">
+          <div style="display:flex;align-items:center;gap:12px;">
+            ${buildFaceitMiniSvg(lvlInfo.level, 46, isUnranked)}
+            <div>
+              <div class="co-nick">${escapeHtml(s.nickname)}</div>
+              <div class="co-elo-row">
+                ${isUnranked ? '' : eloTrendSvg}
+                <span class="co-elo">${isUnranked ? 'Калибровка' : eloDisplay}</span>
+              </div>
+            </div>
+          </div>
+          ${statItems.length ? `<div class="co-stats">${statItems.join('')}</div>` : ''}
+        </div>
+        ${
+          bottomParts.length
+            ? `<div class="co-bottom">${bottomParts.join('<span class="co-sep"></span>')}</div>`
+            : ''
+        }
+      </div>
+    `;
   }
 
   function showMatchRoster(data) {
@@ -354,6 +401,13 @@
     source.addEventListener('widgets_config', (event) => {
       try {
         widgetsConfig = applyWidgetOverride({ ...widgetsConfig, ...JSON.parse(event.data) });
+        renderLiveWidget();
+      } catch {}
+    });
+
+    source.addEventListener('custom_overlays', (event) => {
+      try {
+        customOverlaysList = JSON.parse(event.data) || [];
         renderLiveWidget();
       } catch {}
     });
