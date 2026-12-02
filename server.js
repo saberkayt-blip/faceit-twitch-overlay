@@ -551,7 +551,12 @@ function serveStatic(req, res, reqUrl) {
 const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
-  if (req.method === 'GET' && reqUrl.pathname === '/healthz') {
+  if ((req.method === 'GET' || req.method === 'HEAD') && reqUrl.pathname === '/healthz') {
+    if (req.method === 'HEAD') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end();
+      return;
+    }
     sendJson(res, 200, { ok: true });
     return;
   }
